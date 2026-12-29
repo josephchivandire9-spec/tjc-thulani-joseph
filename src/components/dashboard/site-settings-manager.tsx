@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { MediaField } from "@/components/dashboard/media-field";
 import { getMediaRef, mediaUrl, type MediaRef } from "@/lib/media";
 import { services } from "@/services";
+import { Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
 import type { ContentRecord } from "@/types";
 
 type SiteSettings = {
@@ -588,6 +590,30 @@ export function SiteSettingsManager() {
           </Button>
         </CardContent>
       </Card>
+      <StorefrontPricingPreviewCard />
     </div>
+  );
+}
+
+function StorefrontPricingPreviewCard() {
+  return (
+    <Card className="mt-6 surface-panel border-border">
+      <CardContent className="flex flex-col gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.2em] text-gold">
+            Storefront Pricing & Memberships
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage your live Supabase song download fee, currency conversion rates, and membership tiers inside the Storefront & Pricing module.
+          </p>
+        </div>
+        <Button asChild variant="outline" className="rounded-full shrink-0">
+          <Link to="/dashboard/$module" params={{ module: "storefront" }}>
+            Open Storefront & Pricing
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
