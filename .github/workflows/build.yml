@@ -39,13 +39,11 @@ jobs:
       - name: Build TJC OS
         run: npm run build
 
-      - name: Save Cloudflare production build
-        uses: actions/upload-artifact@v4
-        with:
-          name: tjc-os-cloudflare-build
-          path: .output/
-          if-no-files-found: error
-          retention-days: 1
+      - name: Verify Cloudflare build output
+        run: |
+          test -f .output/server/wrangler.json
+          test -d .output/public
+          echo "Cloudflare build output verified."
 
   deploy-cloudflare:
     name: Cloudflare Production Deployment
@@ -56,13 +54,28 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
 
     steps:
-      - name: Download verified production build
-        uses: actions/download-artifact@v4
-        with:
-          name: tjc-os-cloudflare-build
-          path: .output/
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Deploy existing TJC OS Worker
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production deployment
+        run: npm run build
+
+      - name: Verify deployment configuration
+        run: |
+          test -f .output/server/wrangler.json
+          test -d .output/public
+          echo "Ready for Cloudflare deployment."
+
+      - name: Deploy TJC OS to Cloudflare
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
