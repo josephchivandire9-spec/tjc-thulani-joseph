@@ -11,11 +11,14 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
+import { reportAppError } from "../lib/error-reporting";
 import { AuthProvider } from "@/contexts/auth-context";
+import { CurrencyProvider } from "@/contexts/currency-context";
+import { StorefrontProvider } from "@/contexts/storefront-context";
 import { Toaster } from "@/components/ui/sonner";
 import { SITE } from "@/constants/site";
 import { PlayerProvider } from "@/components/public/player/player";
+import { StorefrontOverlays } from "@/components/public/storefront-drawers";
 
 function NotFoundComponent() {
   return (
@@ -43,7 +46,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportAppError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
   return (
@@ -83,19 +86,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "google-site-verification", content: "BrFKEnazAF67NNLjqZrSGuDn7xu9lgDGamgqxnsrnxc" },
-      { title: `${SITE.fullName} — Official Site` },
+      { title: "TJC | Thulani Joseph — Official Site" },
       { name: "description", content: SITE.description },
       { name: "author", content: SITE.name },
-      { name: "theme-color", content: "#0B0B0B" },
+      { name: "theme-color", content: "#09090B" },
       { property: "og:site_name", content: SITE.fullName },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "TJC | Thulani Joseph — Official Site" },
       { property: "og:title", content: "TJC | Thulani Joseph — Official Site" },
       { name: "twitter:title", content: "TJC | Thulani Joseph — Official Site" },
-      { name: "description", content: "TJC OS is an AI-ready personal brand platform and digital headquarters for Thulani Joseph." },
-      { property: "og:description", content: "TJC OS is an AI-ready personal brand platform and digital headquarters for Thulani Joseph." },
-      { name: "twitter:description", content: "TJC OS is an AI-ready personal brand platform and digital headquarters for Thulani Joseph." },
+      { property: "og:description", content: SITE.description },
+      { name: "twitter:description", content: SITE.description },
     ],
     links: [
       {
@@ -108,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@400;500;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
       },
     ],
     scripts: [
@@ -120,11 +121,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           name: SITE.name,
           alternateName: SITE.brand,
           description: SITE.description,
-          url: "https://tjc-thulani-joseph.lovable.app/",
-          image: "https://tjc-thulani-joseph.lovable.app/brand-logo.png",
+          url: "https://my-page.tjc-thulani-joseph-os.workers.dev/",
+          image: "https://my-page.tjc-thulani-joseph-os.workers.dev/brand-logo.png",
           logo: {
             "@type": "ImageObject",
-            url: "https://tjc-thulani-joseph.lovable.app/brand-logo.png",
+            url: "https://my-page.tjc-thulani-joseph-os.workers.dev/brand-logo.png",
             width: 512,
             height: 512,
           },
@@ -158,11 +159,16 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <PlayerProvider>
-          <Outlet />
-        </PlayerProvider>
-        <Toaster />
+        <CurrencyProvider>
+          <StorefrontProvider>
+            {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+            <PlayerProvider>
+              <Outlet />
+              <StorefrontOverlays />
+            </PlayerProvider>
+            <Toaster />
+          </StorefrontProvider>
+        </CurrencyProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

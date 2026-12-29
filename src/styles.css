@@ -31,9 +31,9 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-numeric: "Space Grotesk", ui-monospace, monospace;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: "JetBrains Mono", ui-monospace, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -106,18 +106,18 @@
      OBSIDIAN
      -------------------------------------------------------------- */
 
-  --background: oklch(0.105 0 0);
-  --foreground: oklch(0.965 0.008 90);
+  --background: oklch(0.085 0.004 260);
+  --foreground: oklch(0.965 0.006 90);
 
   /* Main surfaces */
-  --surface: oklch(0.165 0.008 90);
-  --surface-foreground: oklch(0.965 0.008 90);
+  --surface: oklch(0.14 0.005 260);
+  --surface-foreground: oklch(0.965 0.006 90);
 
-  --card: oklch(0.145 0.007 90);
-  --card-foreground: oklch(0.965 0.008 90);
+  --card: oklch(0.125 0.005 260);
+  --card-foreground: oklch(0.965 0.006 90);
 
-  --popover: oklch(0.155 0.008 90);
-  --popover-foreground: oklch(0.965 0.008 90);
+  --popover: oklch(0.14 0.005 260);
+  --popover-foreground: oklch(0.965 0.006 90);
 
   /* --------------------------------------------------------------
      METALLIC GOLD
@@ -1046,6 +1046,35 @@
 .animate-spotlight-in {
   animation: spotlight-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* Active audio equalizer bars (shown strictly while audio plays) */
+@keyframes eq-bounce {
+  0%, 100% { transform: scaleY(0.32); }
+  50% { transform: scaleY(1); }
+}
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.eq-bars span {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--gold);
+  transform-origin: bottom;
+  animation: eq-bounce 780ms ease-in-out infinite;
+}
+.eq-bars span:nth-child(2) {
+  animation-delay: 180ms;
+}
+.eq-bars span:nth-child(3) {
+  animation-delay: 340ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-spotlight-in { animation: none; }
+  .animate-spotlight-in,
+  .eq-bars span { animation: none; }
 }
