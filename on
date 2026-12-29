@@ -1,0 +1,66 @@
+ .env                            |   32 [31m-[m
+ .env.example                    |   13 [32m+[m[31m-[m
+ .gitignore                      |    6 [32m+[m
+ .lovable/project.json           |    5 [31m-[m
+ AGENTS.md                       |   11 [31m-[m
+ README.md                       |   12 [32m+[m[31m-[m
+ bun.lock                        |  684 [32m++[m[31m--[m
+ bunfig.toml                     |    7 [31m-[m
+ package.json                    |    5 [32m+[m[31m-[m
+ public/sitemap.xml              |   28 [32m+[m[31m-[m
+ ...rown_sound_1798522285169.jpg |  Bin [31m0[m -> [32m680470[m bytes
+ ...ld_horizon_1798522284121.jpg |  Bin [31m0[m -> [32m722312[m bytes
+ ...ight_pulse_1798522284946.jpg |  Bin [31m0[m -> [32m972119[m bytes
+ ...vet_rhythm_1798522286031.jpg |  Bin [31m0[m -> [32m743980[m bytes
+ ...tjc_studio_1798522284138.jpg |  Bin [31m0[m -> [32m791255[m bytes
+ ...ve_session_1798522285289.jpg |  Bin [31m0[m -> [32m698488[m bytes
+ src/components/brand/logo.tsx   |   56 [32m+[m[31m-[m
+ .../dashboard/beats-manager.tsx | 1237 [32m++++++++[m
+ ...contact-requests-manager.tsx |    7 [32m+[m[31m-[m
+ .../content-manager.tsx         |    5 [32m+[m
+ .../hot-banner-manager.tsx      |  473 [32m+++[m
+ ...licence-register-manager.tsx |  681 [32m++++[m
+ ...icense-templates-manager.tsx |  319 [32m++[m
+ .../orders-manager.tsx          |  833 [32m+++++[m
+ .../overview-module.tsx         |   34 [32m+[m
+ .../site-settings-manager.tsx   |   26 [32m+[m
+ .../storefront-manager.tsx      |  484 [32m+++[m
+ .../layout/public-layout.tsx    |   33 [32m+[m[31m-[m
+ .../layout/site-footer.tsx      |  252 [32m+[m[31m-[m
+ .../layout/site-header.tsx      |  105 [32m+[m[31m-[m
+ .../admin-empty-state.tsx       |   36 [32m+[m
+ .../beat-store-section.tsx      |  410 [32m+++[m
+ .../currency-switcher.tsx       |   29 [32m+[m
+ .../public/hot-banner.tsx       |  281 [32m++[m
+ .../public/info-hint.tsx        |   28 [32m+[m
+ ...licence-agreement-dialog.tsx |   78 [32m+[m
+ .../licence-certificate.tsx     |  316 [32m++[m
+ .../membership-section.tsx      |  171 [32m+[m
+ .../public/player/player.tsx    |  367 [32m++[m[31m-[m
+ .../public/site-settings.tsx    |   10 [32m+[m[31m-[m
+ .../song-catalog-section.tsx    |  292 [32m++[m
+ .../storefront-drawers.tsx      |  872 [32m+++++[m
+ src/config/content-schemas.ts   |   33 [32m+[m
+ src/config/currency.ts          |  139 [32m+[m
+ src/config/dashboard-modules.ts |   66 [32m+[m
+ src/config/licence-agreement.ts |  280 [32m++[m
+ src/constants/site.ts           |   15 [32m+[m[31m-[m
+ .../currency-context.tsx        |  149 [32m+[m
+ .../storefront-context.tsx      |  564 [32m++++[m
+ .../use-storefront-data.ts      |  276 [32m++[m
+ src/lib/error-reporting.ts      |   20 [32m+[m
+ .../licence-register-service.ts |  287 [32m++[m
+ .../lovable-error-reporting.ts  |   58 [31m-[m
+ src/routes/__root.tsx           |   40 [32m+[m[31m-[m
+ .../dashboard.$module.tsx       |   30 [32m+[m
+ src/routes/beats.tsx            |   42 [32m+[m
+ src/routes/index.tsx            |  932 [32m+[m[31m-----[m
+ src/routes/membership.tsx       |   42 [32m+[m
+ src/routes/music.tsx            |   29 [32m+[m[31m-[m
+ src/routes/tjc-os.tsx           |   50 [32m+[m
+ src/routes/verify.tsx           |  388 [32m+++[m
+ src/routes/videos.tsx           |   59 [32m+[m[31m-[m
+ src/styles.css                  |   53 [32m+[m[31m-[m
+ src/types/storefront.ts         | 1194 [32m+++++++[m
+ vite.config.ts                  |   79 [32m+[m[31m-[m
+ 65 files changed, 11254 insertions(+), 1809 deletions(-)
