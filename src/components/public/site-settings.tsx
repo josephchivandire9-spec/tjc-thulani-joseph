@@ -133,6 +133,7 @@ export function PublicSiteMetadata() {
         const match = selector.match(/(?:name|property)="([^"]+)"/);
         if (!match?.[1]) return;
         element.setAttribute(attribute, match[1]);
+        element.setAttribute("data-tjc-dynamic-meta", "true");
         document.head.appendChild(element);
       }
 
@@ -177,8 +178,13 @@ export function PublicSiteMetadata() {
         image,
       );
     } else {
-      document.head.querySelector('meta[property="og:image"]')?.remove();
-      document.head.querySelector('meta[name="twitter:image"]')?.remove();
+      // Never remove React/HeadContent-managed meta tags — only remove ones we created dynamically.
+      document.head
+        .querySelector('meta[property="og:image"][data-tjc-dynamic-meta="true"]')
+        ?.remove();
+      document.head
+        .querySelector('meta[name="twitter:image"][data-tjc-dynamic-meta="true"]')
+        ?.remove();
     }
   }, [
     settings.siteName,

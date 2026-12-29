@@ -52,6 +52,7 @@ import {
 } from "@/lib/media";
 import { MediaField } from "@/components/dashboard/media-field";
 import type { ContentRecord, ContentStatus } from "@/types";
+import { isBeatRecord } from "@/types/storefront";
 
 type Draft = Record<string, unknown>;
 type Errors = Record<string, string>;
@@ -479,6 +480,10 @@ export function ContentManager({
   });
 
   const items = (list.data?.data?.items ?? []).filter((item) => {
+    if (schema.resource === "songs" && isBeatRecord(item)) {
+      return false;
+    }
+
     const term = search.trim().toLowerCase();
 
     return (

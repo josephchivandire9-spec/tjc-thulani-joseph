@@ -13,16 +13,20 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BeatsRouteImport } from './routes/beats'
 import { Route as BlogRouteImport } from './routes/blog'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as LinksRouteImport } from './routes/links'
+import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as MusicRouteImport } from './routes/music'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TjcOsRouteImport } from './routes/tjc-os'
+import { Route as VerifyRouteImport } from './routes/verify'
 import { Route as VideosRouteImport } from './routes/videos'
 import { Route as AuthenticatedDashboardIndexRouteImport } from './routes/_authenticated/dashboard.index'
 import { Route as AuthenticatedDashboardModuleRouteImport } from './routes/_authenticated/dashboard.$module'
@@ -46,6 +50,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BeatsRoute = BeatsRouteImport.update({
+  id: '/beats',
+  path: '/beats',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BlogRoute = BlogRouteImport.update({
   id: '/blog',
   path: '/blog',
@@ -64,6 +73,11 @@ const GalleryRoute = GalleryRouteImport.update({
 const LinksRoute = LinksRouteImport.update({
   id: '/links',
   path: '/links',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipRoute = MembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MusicRoute = MusicRouteImport.update({
@@ -96,6 +110,16 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TjcOsRoute = TjcOsRouteImport.update({
+  id: '/tjc-os',
+  path: '/tjc-os',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyRoute = VerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const VideosRoute = VideosRouteImport.update({
   id: '/videos',
   path: '/videos',
@@ -118,16 +142,20 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/beats': typeof BeatsRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/links': typeof LinksRoute
+  '/membership': typeof MembershipRoute
   '/music': typeof MusicRoute
   '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/tjc-os': typeof TjcOsRoute
+  '/verify': typeof VerifyRoute
   '/videos': typeof VideosRoute
   '/dashboard/$module': typeof AuthenticatedDashboardModuleRoute
   '/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -136,16 +164,20 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/beats': typeof BeatsRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/links': typeof LinksRoute
+  '/membership': typeof MembershipRoute
   '/music': typeof MusicRoute
   '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/tjc-os': typeof TjcOsRoute
+  '/verify': typeof VerifyRoute
   '/videos': typeof VideosRoute
   '/dashboard/$module': typeof AuthenticatedDashboardModuleRoute
   '/dashboard': typeof AuthenticatedDashboardIndexRoute
@@ -156,16 +188,20 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/beats': typeof BeatsRoute
   '/blog': typeof BlogRoute
   '/contact': typeof ContactRoute
   '/gallery': typeof GalleryRoute
   '/links': typeof LinksRoute
+  '/membership': typeof MembershipRoute
   '/music': typeof MusicRoute
   '/news': typeof NewsRoute
   '/privacy': typeof PrivacyRoute
   '/projects': typeof ProjectsRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/tjc-os': typeof TjcOsRoute
+  '/verify': typeof VerifyRoute
   '/videos': typeof VideosRoute
   '/_authenticated/dashboard/$module': typeof AuthenticatedDashboardModuleRoute
   '/_authenticated/dashboard/': typeof AuthenticatedDashboardIndexRoute
@@ -176,16 +212,20 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/beats'
     | '/blog'
     | '/contact'
     | '/gallery'
     | '/links'
+    | '/membership'
     | '/music'
     | '/news'
     | '/privacy'
     | '/projects'
     | '/reset-password'
     | '/terms'
+    | '/tjc-os'
+    | '/verify'
     | '/videos'
     | '/dashboard/$module'
     | '/dashboard/'
@@ -194,16 +234,20 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/beats'
     | '/blog'
     | '/contact'
     | '/gallery'
     | '/links'
+    | '/membership'
     | '/music'
     | '/news'
     | '/privacy'
     | '/projects'
     | '/reset-password'
     | '/terms'
+    | '/tjc-os'
+    | '/verify'
     | '/videos'
     | '/dashboard/$module'
     | '/dashboard'
@@ -213,16 +257,20 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/auth'
+    | '/beats'
     | '/blog'
     | '/contact'
     | '/gallery'
     | '/links'
+    | '/membership'
     | '/music'
     | '/news'
     | '/privacy'
     | '/projects'
     | '/reset-password'
     | '/terms'
+    | '/tjc-os'
+    | '/verify'
     | '/videos'
     | '/_authenticated/dashboard/$module'
     | '/_authenticated/dashboard/'
@@ -233,16 +281,20 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  BeatsRoute: typeof BeatsRoute
   BlogRoute: typeof BlogRoute
   ContactRoute: typeof ContactRoute
   GalleryRoute: typeof GalleryRoute
   LinksRoute: typeof LinksRoute
+  MembershipRoute: typeof MembershipRoute
   MusicRoute: typeof MusicRoute
   NewsRoute: typeof NewsRoute
   PrivacyRoute: typeof PrivacyRoute
   ProjectsRoute: typeof ProjectsRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  TjcOsRoute: typeof TjcOsRoute
+  VerifyRoute: typeof VerifyRoute
   VideosRoute: typeof VideosRoute
 }
 
@@ -276,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/beats': {
+      id: '/beats'
+      path: '/beats'
+      fullPath: '/beats'
+      preLoaderRoute: typeof BeatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/blog': {
       id: '/blog'
       path: '/blog'
@@ -302,6 +361,13 @@ declare module '@tanstack/react-router' {
       path: '/links'
       fullPath: '/links'
       preLoaderRoute: typeof LinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership': {
+      id: '/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MembershipRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/music': {
@@ -346,6 +412,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tjc-os': {
+      id: '/tjc-os'
+      path: '/tjc-os'
+      fullPath: '/tjc-os'
+      preLoaderRoute: typeof TjcOsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify': {
+      id: '/verify'
+      path: '/verify'
+      fullPath: '/verify'
+      preLoaderRoute: typeof VerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/videos': {
       id: '/videos'
       path: '/videos'
@@ -388,16 +468,20 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  BeatsRoute: BeatsRoute,
   BlogRoute: BlogRoute,
   ContactRoute: ContactRoute,
   GalleryRoute: GalleryRoute,
   LinksRoute: LinksRoute,
+  MembershipRoute: MembershipRoute,
   MusicRoute: MusicRoute,
   NewsRoute: NewsRoute,
   PrivacyRoute: PrivacyRoute,
   ProjectsRoute: ProjectsRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  TjcOsRoute: TjcOsRoute,
+  VerifyRoute: VerifyRoute,
   VideosRoute: VideosRoute,
 }
 export const routeTree = rootRouteImport

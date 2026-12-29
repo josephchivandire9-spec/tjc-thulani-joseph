@@ -11,6 +11,17 @@ export function OverviewModule() {
   const { session, atLeast, loading } = useAuth();
   const aiModule = getModule("ai");
   const quick = DASHBOARD_MODULES.filter((m) => m.group === "Content").slice(0, 6);
+  const storefrontSlugs = [
+    "beats",
+    "storefront",
+    "hot-banner",
+    "license-templates",
+    "licence-register",
+    "orders",
+  ];
+  const storefrontModules = storefrontSlugs
+    .map((slug) => getModule(slug))
+    .filter((m): m is NonNullable<typeof m> => Boolean(m) && (loading || atLeast(m!.minRole)));
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -31,6 +42,29 @@ export function OverviewModule() {
           <Button asChild variant="luxury" size="lg">
             <Link to="/dashboard/$module" params={{ module: "ai" }}>Open AI chat <ArrowUpRight aria-hidden /></Link>
           </Button>
+        </section>
+      )}
+
+      {storefrontModules.length > 0 && (
+        <section className="mt-10">
+          <h2 className="font-display text-lg font-semibold">Storefront controls</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {storefrontModules.map((module) => (
+              <Link
+                key={module.slug}
+                to="/dashboard/$module"
+                params={{ module: module.slug }}
+                className="luxury-tile group rounded-2xl p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <module.icon className="size-5 text-gold" aria-hidden />
+                  <ArrowUpRight className="size-4 text-muted-foreground transition-colors group-hover:text-gold" aria-hidden />
+                </div>
+                <h3 className="mt-4 font-display text-sm font-semibold text-gold-soft">{module.label}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{module.description}</p>
+              </Link>
+            ))}
+          </div>
         </section>
       )}
 

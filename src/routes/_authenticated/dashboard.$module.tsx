@@ -9,6 +9,12 @@ import { NewsletterManager } from "@/components/dashboard/newsletter-manager";
 import { ActivityLogsManager } from "@/components/dashboard/activity-logs-manager";
 import { SiteSettingsManager } from "@/components/dashboard/site-settings-manager";
 import { ContentManager } from "@/components/dashboard/content-manager";
+import { BeatsManager } from "@/components/dashboard/beats-manager";
+import { StorefrontManager } from "@/components/dashboard/storefront-manager";
+import { HotBannerManager } from "@/components/dashboard/hot-banner-manager";
+import { LicenseTemplatesManager } from "@/components/dashboard/license-templates-manager";
+import { LicenceRegisterManager } from "@/components/dashboard/licence-register-manager";
+import { OrdersManager } from "@/components/dashboard/orders-manager";
 import { AICenter } from "@/components/dashboard/ai-center";
 import { AIManagement } from "@/components/dashboard/ai-management";
 import { getContentSchema } from "@/config/content-schemas";
@@ -103,6 +109,30 @@ function ModulePage() {
 
   if (module.resource === "activity_logs") {
     return <ActivityLogsManager />;
+  }
+
+  if (module.slug === "orders") {
+    return <OrdersManager />;
+  }
+
+  if (module.slug === "hot-banner") {
+    return <HotBannerManager />;
+  }
+
+  if (module.slug === "license-templates") {
+    return <LicenseTemplatesManager />;
+  }
+
+  if (module.slug === "licence-register") {
+    return <LicenceRegisterManager />;
+  }
+
+  if (module.slug === "beats") {
+    return <BeatsManager />;
+  }
+
+  if (module.slug === "storefront") {
+    return <StorefrontManager />;
   }
 
   if (module.slug === "settings") {

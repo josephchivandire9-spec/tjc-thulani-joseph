@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { services } from "@/services";
 import type { ContentStatus, BaseRecord } from "@/types";
+import { isStorefrontContactSubject } from "@/types/storefront";
 
 interface ContactRequest extends BaseRecord {
   name: string;
@@ -88,7 +89,9 @@ export function ContactRequestsManager() {
     onError: (error: Error) => toast.error("Could not archive contact request", { description: error.message }),
   });
 
-  const items = list.data?.data?.items ?? [];
+  const items = (list.data?.data?.items ?? []).filter(
+    (request) => !isStorefrontContactSubject(request.subject),
+  );
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -101,7 +104,7 @@ export function ContactRequestsManager() {
           </p>
         </div>
         <Badge variant="outline" className="border-border text-muted-foreground">
-          <ClipboardList className="mr-2 size-3.5 text-gold" aria-hidden /> {list.data?.data?.total ?? 0} requests
+          <ClipboardList className="mr-2 size-3.5 text-gold" aria-hidden /> {items.length} requests
         </Badge>
       </div>
 
