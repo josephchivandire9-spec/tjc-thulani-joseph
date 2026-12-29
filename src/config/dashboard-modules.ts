@@ -4,8 +4,10 @@ import {
   Bot,
   CalendarClock,
   Contact,
+  FileCheck2,
   FileText,
   Film,
+  Flame,
   Globe,
   Image as ImageIcon,
   LayoutDashboard,
@@ -16,8 +18,12 @@ import {
   Search,
   Settings,
   Share2,
+  ShieldCheck,
+  ShoppingBag,
+  SlidersHorizontal,
   Sparkles,
   User,
+  Wallet,
   Workflow,
   type LucideIcon,
 } from "lucide-react";
@@ -82,6 +88,56 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     group: "Content",
     minRole: "editor",
     resource: "songs",
+  },
+
+  {
+    slug: "beats",
+    label: "TJC Beat Manager",
+    description: "Instrumentals, dual 30s previews and 4-tier license pricing.",
+    icon: SlidersHorizontal,
+    group: "Content",
+    minRole: "editor",
+    resource: "songs",
+  },
+
+  {
+    slug: "storefront",
+    label: "Storefront & Pricing",
+    description: "Membership tiers, song download price and currency rates.",
+    icon: Wallet,
+    group: "Content",
+    minRole: "admin",
+    resource: "site_configuration",
+  },
+
+  {
+    slug: "hot-banner",
+    label: "Hot Banner",
+    description: "Homepage auto-sliding banner mode, timing and custom slides.",
+    icon: Flame,
+    group: "Content",
+    minRole: "editor",
+    resource: "site_configuration",
+  },
+
+  {
+    slug: "license-templates",
+    label: "License Templates",
+    description: "Default Basic, Premium, Unlimited and Exclusive beat license terms.",
+    icon: FileCheck2,
+    group: "Content",
+    minRole: "admin",
+    resource: "site_configuration",
+  },
+
+  {
+    slug: "licence-register",
+    label: "Licence Register",
+    description: "Issued certificates, unique IDs, statuses, and audit history.",
+    icon: ShieldCheck,
+    group: "Content",
+    minRole: "admin",
+    resource: "site_configuration",
   },
 
   {
@@ -162,6 +218,16 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     group: "Audience",
     minRole: "admin",
     resource: "messages",
+  },
+
+  {
+    slug: "orders",
+    label: "Orders & Requests",
+    description: "Pending beat licenses, song downloads and membership requests.",
+    icon: ShoppingBag,
+    group: "Audience",
+    minRole: "admin",
+    resource: "contacts",
   },
 
   {
