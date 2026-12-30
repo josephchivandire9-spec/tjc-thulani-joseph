@@ -191,12 +191,25 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                   const pendingOrder = hasPendingSongOrder(song.id);
                   const priceUsd = song.downloadPriceUsd ?? defaultDownloadUsd;
 
+                  const embedProviderLabel =
+                    song.embed?.provider === "youtube"
+                      ? "YouTube"
+                      : song.embed?.provider === "spotify"
+                        ? "Spotify"
+                        : song.embed?.provider === "soundcloud"
+                          ? "SoundCloud"
+                          : "Player";
+
                   function handleRowPlay() {
                     if (hasAudio) {
+                      setExpandedEmbedId(null);
                       player.playQueue(trackQueue, song.id);
                       return;
                     }
                     if (hasEmbed) {
+                      if (!isEmbedOpen && player.playing) {
+                        player.toggle();
+                      }
                       setExpandedEmbedId(isEmbedOpen ? null : song.id);
                     }
                   }
@@ -264,7 +277,13 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                               </div>
                             )}
                             {canPlayInline && (
-                              <span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                              <span
+                                className={`absolute inset-0 grid place-items-center bg-black/45 transition-opacity ${
+                                  !hasAudio && hasEmbed && !isEmbedOpen
+                                    ? "opacity-75 group-hover:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+                                    : "opacity-0 group-hover:opacity-100"
+                                }`}
+                              >
                                 {isEmbedOpen ? (
                                   <X className="size-4 text-white" aria-hidden />
                                 ) : isPlayingThis ? (
@@ -309,7 +328,7 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                                   onClick={handleRowPlay}
                                   className="ml-2 font-medium text-gold hover:underline"
                                 >
-                                  · {isEmbedOpen ? "Hide player" : `Play link`}
+                                  · {isEmbedOpen ? "Hide player" : `Play (${embedProviderLabel})`}
                                 </button>
                               )}
                               {!hasAudio && !hasEmbed && firstExternalLink && (
@@ -381,6 +400,30 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
 
                       {isEmbedOpen && song.embed && (
                         <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background/60">
+                          <div className="flex items-center justify-between gap-3 border-b border-border/70 px-3 py-1.5 text-[11px] text-muted-foreground">
+                            <span>Playing via {embedProviderLabel}</span>
+                            <div className="flex items-center gap-3">
+                              {firstExternalLink && (
+                                <a
+                                  href={firstExternalLink.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 font-medium text-gold hover:underline"
+                                >
+                                  Open on {firstExternalLink.label}
+                                  <ExternalLink className="size-3" aria-hidden />
+                                </a>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setExpandedEmbedId(null)}
+                                className="inline-flex items-center gap-1 hover:text-foreground"
+                              >
+                                <X className="size-3" aria-hidden />
+                                Close
+                              </button>
+                            </div>
+                          </div>
                           <InlineMediaEmbed embed={song.embed} compact />
                         </div>
                       )}

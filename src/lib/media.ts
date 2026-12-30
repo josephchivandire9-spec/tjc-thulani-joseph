@@ -69,10 +69,11 @@ export function mediaUrl(
   }
 
   try {
-    return services().storage.publicUrl(
+    const resolved = services().storage.publicUrl(
       ref.bucket,
       ref.path,
     );
+    return safeExternalUrl(resolved);
   } catch {
     return null;
   }
@@ -153,6 +154,30 @@ function youtubeId(
   return match?.[1] ?? null;
 }
 
+function youtubePlaylistId(
+  url: URL,
+): string | null {
+  if (
+    !hostnameIs(url, [
+      "youtube.com",
+      "www.youtube.com",
+      "m.youtube.com",
+      "music.youtube.com",
+    ])
+  ) {
+    return null;
+  }
+
+  const list = url.searchParams.get("list");
+  if (!list) return null;
+
+  if (url.pathname === "/playlist" || !url.searchParams.get("v")) {
+    return list.trim() || null;
+  }
+
+  return null;
+}
+
 function spotifyId(
   url: URL,
 ): {
@@ -160,15 +185,21 @@ function spotifyId(
   id: string;
 } | null {
   if (
-    url.hostname !==
-    "open.spotify.com"
+    !hostnameIs(url, [
+      "open.spotify.com",
+      "play.spotify.com",
+    ])
   ) {
     return null;
   }
 
-  const parts = url.pathname
+  const rawParts = url.pathname
     .split("/")
     .filter(Boolean);
+  const parts =
+    rawParts[0] && /^intl-[a-z]{2}(?:-[a-z]{2})?$/i.test(rawParts[0])
+      ? rawParts.slice(1)
+      : rawParts;
 
   if (
     parts.length >= 2 &&
@@ -260,7 +291,7 @@ export function externalMediaProvider(
 
   const url = new URL(safe);
 
-  if (youtubeId(url)) {
+  if (youtubeId(url) || youtubePlaylistId(url)) {
     return "youtube";
   }
 
@@ -280,6 +311,8 @@ export function externalMediaProvider(
   if (
     hostnameIs(url, [
       "soundcloud.com",
+      "www.soundcloud.com",
+      "m.soundcloud.com",
       "on.soundcloud.com",
     ])
   ) {
@@ -317,7 +350,15 @@ export function externalEmbedUrl(
   if (youtube) {
     return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
       youtube,
-    )}`;
+    )}?rel=0`;
+  }
+
+  const youtubePlaylist = youtubePlaylistId(url);
+
+  if (youtubePlaylist) {
+    return `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(
+      youtubePlaylist,
+    )}&rel=0`;
   }
 
   const spotify = spotifyId(url);
@@ -349,6 +390,8 @@ export function externalEmbedUrl(
   if (
     hostnameIs(url, [
       "soundcloud.com",
+      "www.soundcloud.com",
+      "m.soundcloud.com",
       "on.soundcloud.com",
     ])
   ) {
