@@ -84,6 +84,28 @@ export interface AIResult<T> {
   error: AIError | null;
 }
 
+export type AIPricingProposalTarget =
+  | "all_beats"
+  | "all_songs"
+  | "license_defaults"
+  | "membership_tiers"
+  | "global_song_price"
+  | "single_license_default";
+
+export type AIPricingProposalRounding = "exact" | "whole" | "ending_99";
+
+export interface AIPricingProposal {
+  id: string;
+  kind: "bulk_percent" | "set_exact";
+  target: AIPricingProposalTarget;
+  summary: string;
+  percentDelta?: number;
+  rounding?: AIPricingProposalRounding;
+  exactPriceUsd?: number;
+  tierId?: "basic" | "premium" | "unlimited" | "exclusive";
+  source?: "server" | "local";
+}
+
 /**
  * Streaming event contract used by TJC AI.
  *
@@ -93,6 +115,10 @@ export type AIStreamEvent =
   | {
       type: "delta";
       content: string;
+    }
+  | {
+      type: "action_proposal";
+      proposal: AIPricingProposal;
     }
   | {
       type: "done";

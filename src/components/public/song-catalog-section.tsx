@@ -1,16 +1,20 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Clock, Disc3, Download, Pause, Play, Search } from "lucide-react";
+import { ArrowRight, Clock, Disc3, Download, ExternalLink, Pause, Play, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SafeImage } from "@/components/public/home/safe-image";
 import { AdminEmptyState } from "@/components/public/admin-empty-state";
 import { InfoHint } from "@/components/public/info-hint";
+import { DynamicJsonLd, buildMusicListSchema } from "@/components/public/dynamic-schema";
+import { InlineMediaEmbed } from "@/components/public/inline-media-embed";
 import { FreePromoBanner, PlanStatusStrip } from "@/components/public/plan-status-strip";
+import { ShareButton } from "@/components/public/share-button";
 import { usePlayer, type Track } from "@/components/public/player/player";
 import { useCurrency } from "@/contexts/currency-context";
 import { useStorefront } from "@/contexts/storefront-context";
+import { useSharedItemHighlight, sharedItemElementId } from "@/hooks/use-shared-item";
 import { usePublishedSongs } from "@/hooks/use-storefront-data";
 import { formatDuration } from "@/types/storefront";
 
@@ -22,6 +26,9 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
 
   const [genreFilter, setGenreFilter] = useState("All");
   const [search, setSearch] = useState("");
+  const [expandedEmbedId, setExpandedEmbedId] = useState<string | null>(null);
+
+  const musicSchema = useMemo(() => buildMusicListSchema(songs), [songs]);
 
   const genres = useMemo(() => {
     const unique = Array.from(new Set(songs.map((s) => s.genre)));
@@ -41,6 +48,7 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
   }, [songs, genreFilter, search]);
 
   const displayed = previewMode ? filtered.slice(0, 5) : filtered;
+  const highlightedId = useSharedItemHighlight(!pending && displayed.length > 0);
 
   const defaultDownloadUsd = pricingConfig.songDownloadUsd;
 
@@ -81,6 +89,7 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
       id="music"
       className={previewMode ? "section-y border-t border-border" : "py-10 sm:py-14"}
     >
+      <DynamicJsonLd schemaKey="music-catalog" data={musicSchema} />
       <div className="container-tjc">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -175,139 +184,206 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                   const isCurrent = player.current?.id === song.id;
                   const isPlayingThis = isCurrent && player.playing;
                   const hasAudio = Boolean(song.audioUrl);
+                  const hasEmbed = Boolean(song.embed);
+                  const firstExternalLink = song.externalLinks[0] ?? null;
+                  const canPlayInline = hasAudio || hasEmbed;
+                  const isEmbedOpen = expandedEmbedId === song.id && hasEmbed;
                   const pendingOrder = hasPendingSongOrder(song.id);
                   const priceUsd = song.downloadPriceUsd ?? defaultDownloadUsd;
+
+                  function handleRowPlay() {
+                    if (hasAudio) {
+                      player.playQueue(trackQueue, song.id);
+                      return;
+                    }
+                    if (hasEmbed) {
+                      setExpandedEmbedId(isEmbedOpen ? null : song.id);
+                    }
+                  }
 
                   return (
                     <li
                       key={song.id}
-                      className={`grid grid-cols-[1fr_auto] items-center gap-4 px-4 py-3.5 transition-colors hover:bg-secondary/60 md:grid-cols-[2.5rem_1.8fr_1fr_4.5rem_auto] md:px-5 ${
-                        isCurrent ? "bg-accent/30" : ""
-                      }`}
+                      id={sharedItemElementId(song.id)}
+                      className={`scroll-mt-24 px-4 py-3.5 transition-colors hover:bg-secondary/60 md:px-5 ${
+                        isCurrent || isEmbedOpen ? "bg-accent/30" : ""
+                      } ${highlightedId === song.id ? "ring-2 ring-inset ring-gold/70 bg-accent/30" : ""}`}
                     >
-                      <button
-                        type="button"
-                        disabled={!hasAudio}
-                        title={!hasAudio ? "Audio file not attached yet" : undefined}
-                        onClick={() => hasAudio && player.playQueue(trackQueue, song.id)}
-                        aria-label={
-                          !hasAudio
-                            ? `${song.title} — audio not attached`
-                            : isPlayingThis
-                              ? `Pause ${song.title}`
-                              : `Play ${song.title}`
-                        }
-                        className="hidden size-8 place-items-center rounded-full text-sm text-muted-foreground transition-colors hover:bg-gold hover:text-gold-foreground disabled:opacity-40 md:grid"
-                      >
-                        {isPlayingThis ? (
-                          <Pause className="size-3.5 fill-current text-gold" aria-hidden />
-                        ) : isCurrent ? (
-                          <Play className="size-3.5 translate-x-px fill-current text-gold" aria-hidden />
-                        ) : (
-                          <span className="numeric font-mono text-xs tabular-nums">
-                            {String(idx + 1).padStart(2, "0")}
-                          </span>
-                        )}
-                      </button>
-
-                      <div className="flex min-w-0 items-center gap-3.5">
+                      <div className="grid grid-cols-[1fr_auto] items-center gap-4 md:grid-cols-[2.5rem_1.8fr_1fr_4.5rem_auto]">
                         <button
                           type="button"
-                          disabled={!hasAudio}
-                          title={!hasAudio ? "Audio file not attached yet" : undefined}
-                          onClick={() => hasAudio && player.playQueue(trackQueue, song.id)}
-                          className="group relative size-12 shrink-0 overflow-hidden rounded-md bg-secondary"
-                          aria-label={hasAudio ? `Play ${song.title}` : `${song.title} — audio not attached`}
+                          disabled={!canPlayInline}
+                          title={
+                            !canPlayInline
+                              ? firstExternalLink
+                                ? `Open on ${firstExternalLink.label}`
+                                : "Audio file not attached yet"
+                              : isEmbedOpen
+                                ? "Close player"
+                                : undefined
+                          }
+                          onClick={handleRowPlay}
+                          aria-label={
+                            !canPlayInline
+                              ? `${song.title} — no inline audio`
+                              : isEmbedOpen
+                                ? `Close ${song.title}`
+                                : isPlayingThis
+                                  ? `Pause ${song.title}`
+                                  : `Play ${song.title}`
+                          }
+                          className="hidden size-8 place-items-center rounded-full text-sm text-muted-foreground transition-colors hover:bg-gold hover:text-gold-foreground disabled:opacity-40 md:grid"
                         >
-                          {song.cover ? (
-                            <SafeImage src={song.cover} alt={song.title} className="size-full object-cover" />
+                          {isEmbedOpen ? (
+                            <X className="size-3.5 text-gold" aria-hidden />
+                          ) : isPlayingThis ? (
+                            <Pause className="size-3.5 fill-current text-gold" aria-hidden />
+                          ) : isCurrent || (!hasAudio && hasEmbed) ? (
+                            <Play className="size-3.5 translate-x-px fill-current text-gold" aria-hidden />
                           ) : (
-                            <div className="grid size-full place-items-center text-xs font-bold text-gold">
-                              TJC
-                            </div>
-                          )}
-                          {hasAudio && (
-                            <span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
-                              {isPlayingThis ? (
-                                <Pause className="size-4 fill-current text-white" aria-hidden />
-                              ) : (
-                                <Play className="size-4 translate-x-px fill-current text-white" aria-hidden />
-                              )}
+                            <span className="numeric font-mono text-xs tabular-nums">
+                              {String(idx + 1).padStart(2, "0")}
                             </span>
                           )}
                         </button>
 
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={!hasAudio}
-                              title={!hasAudio ? "Audio file not attached yet" : undefined}
-                              onClick={() => hasAudio && player.playQueue(trackQueue, song.id)}
-                              className={`truncate text-left font-display text-sm font-semibold sm:text-base ${
-                                isCurrent ? "text-gold" : hasAudio ? "text-foreground hover:text-gold" : "text-foreground"
-                              }`}
-                            >
-                              {song.title}
-                            </button>
-                            {isPlayingThis && (
-                              <span className="eq-bars shrink-0" aria-hidden>
-                                <span />
-                                <span />
-                                <span />
+                        <div className="flex min-w-0 items-center gap-3.5">
+                          <button
+                            type="button"
+                            disabled={!canPlayInline}
+                            title={!canPlayInline ? "Audio file not attached yet" : undefined}
+                            onClick={handleRowPlay}
+                            className="group relative size-12 shrink-0 overflow-hidden rounded-md bg-secondary"
+                            aria-label={canPlayInline ? `Play ${song.title}` : `${song.title} — audio not attached`}
+                          >
+                            {song.cover ? (
+                              <SafeImage src={song.cover} alt={song.title} className="size-full object-cover" />
+                            ) : (
+                              <div className="grid size-full place-items-center text-xs font-bold text-gold">
+                                TJC
+                              </div>
+                            )}
+                            {canPlayInline && (
+                              <span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition-opacity group-hover:opacity-100">
+                                {isEmbedOpen ? (
+                                  <X className="size-4 text-white" aria-hidden />
+                                ) : isPlayingThis ? (
+                                  <Pause className="size-4 fill-current text-white" aria-hidden />
+                                ) : (
+                                  <Play className="size-4 translate-x-px fill-current text-white" aria-hidden />
+                                )}
                               </span>
                             )}
+                          </button>
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={!canPlayInline}
+                                title={!canPlayInline ? "Audio file not attached yet" : undefined}
+                                onClick={handleRowPlay}
+                                className={`truncate text-left font-display text-sm font-semibold sm:text-base ${
+                                  isCurrent || isEmbedOpen
+                                    ? "text-gold"
+                                    : canPlayInline
+                                      ? "text-foreground hover:text-gold"
+                                      : "text-foreground"
+                                }`}
+                              >
+                                {song.title}
+                              </button>
+                              {isPlayingThis && (
+                                <span className="eq-bars shrink-0" aria-hidden>
+                                  <span />
+                                  <span />
+                                  <span />
+                                </span>
+                              )}
+                            </div>
+                            <p className="truncate text-xs text-muted-foreground">
+                              {song.artist}
+                              {!hasAudio && hasEmbed && (
+                                <button
+                                  type="button"
+                                  onClick={handleRowPlay}
+                                  className="ml-2 font-medium text-gold hover:underline"
+                                >
+                                  · {isEmbedOpen ? "Hide player" : `Play link`}
+                                </button>
+                              )}
+                              {!hasAudio && !hasEmbed && firstExternalLink && (
+                                <a
+                                  href={firstExternalLink.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="ml-2 inline-flex items-center gap-1 font-medium text-gold hover:underline"
+                                >
+                                  · Listen on {firstExternalLink.label}
+                                  <ExternalLink className="size-3" aria-hidden />
+                                </a>
+                              )}
+                              {!hasAudio && !hasEmbed && !firstExternalLink && (
+                                <span className="ml-2 text-muted-foreground/70">· No audio</span>
+                              )}
+                            </p>
                           </div>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {song.artist}
-                            {!hasAudio && (
-                              <span className="ml-2 text-muted-foreground/70">· No audio</span>
-                            )}
-                          </p>
+                        </div>
+
+                        <p className="hidden truncate text-xs text-muted-foreground md:block">
+                          {song.genre}
+                        </p>
+
+                        <span className="numeric hidden text-right font-mono text-xs text-muted-foreground tabular-nums md:block">
+                          {song.durationSec ? formatDuration(song.durationSec) : "—"}
+                        </span>
+
+                        <div className="flex items-center justify-end gap-2">
+                          <ShareButton
+                            path="/music"
+                            itemId={song.id}
+                            title={song.title}
+                            text={song.artist}
+                          />
+                          {pendingOrder ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setLibraryOpen(true)}
+                              className="h-9 gap-1.5 whitespace-nowrap border-amber-500/50 text-xs text-amber-400"
+                            >
+                              <Clock className="size-3.5" aria-hidden />
+                              Pending
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                addSongToCart({
+                                  id: song.id,
+                                  title: song.title,
+                                  artist: song.artist,
+                                  cover: song.cover,
+                                  priceUsd,
+                                })
+                              }
+                              className="h-9 gap-1.5 whitespace-nowrap text-xs hover:border-gold hover:text-gold"
+                            >
+                              <Download className="size-3.5 text-gold" aria-hidden />
+                              <span className="numeric font-mono tabular-nums">
+                                {formatPrice(priceUsd)}
+                              </span>
+                            </Button>
+                          )}
                         </div>
                       </div>
 
-                      <p className="hidden truncate text-xs text-muted-foreground md:block">
-                        {song.genre}
-                      </p>
-
-                      <span className="numeric hidden text-right font-mono text-xs text-muted-foreground tabular-nums md:block">
-                        {song.durationSec ? formatDuration(song.durationSec) : "—"}
-                      </span>
-
-                      <div className="flex justify-end">
-                        {pendingOrder ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setLibraryOpen(true)}
-                            className="h-9 gap-1.5 whitespace-nowrap border-amber-500/50 text-xs text-amber-400"
-                          >
-                            <Clock className="size-3.5" aria-hidden />
-                            Pending
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() =>
-                              addSongToCart({
-                                id: song.id,
-                                title: song.title,
-                                artist: song.artist,
-                                cover: song.cover,
-                                priceUsd,
-                              })
-                            }
-                            className="h-9 gap-1.5 whitespace-nowrap text-xs hover:border-gold hover:text-gold"
-                          >
-                            <Download className="size-3.5 text-gold" aria-hidden />
-                            <span className="numeric font-mono tabular-nums">
-                              {formatPrice(priceUsd)}
-                            </span>
-                          </Button>
-                        )}
-                      </div>
+                      {isEmbedOpen && song.embed && (
+                        <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background/60">
+                          <InlineMediaEmbed embed={song.embed} compact />
+                        </div>
+                      )}
                     </li>
                   );
                 })}

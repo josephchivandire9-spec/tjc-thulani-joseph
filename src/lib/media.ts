@@ -346,6 +346,17 @@ export function externalEmbedUrl(
     )}`;
   }
 
+  if (
+    hostnameIs(url, [
+      "soundcloud.com",
+      "on.soundcloud.com",
+    ])
+  ) {
+    return `https://w.soundcloud.com/player/?url=${encodeURIComponent(
+      safe,
+    )}&color=%23d4af37&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=true`;
+  }
+
   return null;
 }
 const PROVIDER_LABELS: Record<
@@ -478,6 +489,16 @@ export function getExternalMediaEmbed(
       title: "TikTok player",
       allow: "fullscreen",
       allowFullScreen: true,
+    };
+  }
+
+  if (provider === "soundcloud") {
+    return {
+      provider,
+      url: embedUrl,
+      title: "SoundCloud player",
+      allow: "autoplay",
+      allowFullScreen: false,
     };
   }
 

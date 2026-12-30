@@ -11,6 +11,7 @@
 
 export type IntegrationCategory =
   | "ai"
+  | "distribution"
   | "social"
   | "music"
   | "messaging"
@@ -37,6 +38,14 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     label: "TJC AI",
     category: "ai",
     envKeys: [],
+    enabled: false,
+  },
+
+  {
+    key: "zoningo",
+    label: "Zoningo (Music Distributor)",
+    category: "distribution",
+    envKeys: ["ZONINGO_API_KEY"],
     enabled: false,
   },
 

@@ -119,7 +119,7 @@ export function LicenceRegisterManager() {
         .repository<ContentRecord>("songs")
         .list({ perPage: 100, orderBy: "updated_at" });
       if (result.error) return [];
-      return result.data.items.filter((i) => isBeatRecord(i)).map(recordToBeat);
+      return result.data.items.filter((i) => isBeatRecord(i)).map((item) => recordToBeat(item));
     },
   });
 
