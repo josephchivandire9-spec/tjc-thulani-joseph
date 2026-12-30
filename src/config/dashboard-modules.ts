@@ -327,6 +327,24 @@ export const DASHBOARD_MODULES: DashboardModule[] = [
     group: "System",
     minRole: "ceo",
   },
+
+  {
+    slug: "integrations",
+    label: "Integrations",
+    description: "Readiness overview for connected services and external adapters.",
+    icon: Globe,
+    group: "System",
+    minRole: "admin",
+  },
+
+  {
+    slug: "security",
+    label: "Security & Permissions",
+    description: "Role-based access matrix across every TJC OS module.",
+    icon: ShieldCheck,
+    group: "System",
+    minRole: "ceo",
+  },
 ];
 
 export const getModule = (slug: string) =>

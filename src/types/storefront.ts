@@ -335,7 +335,7 @@ function resolveDirectAudioUrl(item: ContentRecord, key: string): string | null 
   const meta = (item.metadata ?? {}) as Record<string, unknown>;
   const uploaded = resolveMedia(meta, key, key === "audio" ? item.url : null);
   const external = meta[`${key}_url`];
-  if (uploaded && !externalMediaProvider(uploaded)) {
+  if (uploaded && externalMediaProvider(uploaded) === "direct") {
     return uploaded;
   }
   if (isDirectMediaUrl(external)) {
@@ -493,6 +493,57 @@ export function recordToBeat(item: ContentRecord): StorefrontBeat {
   };
 }
 
+export const DEFAULT_MEMBERSHIP_TIERS: MembershipTier[] = [
+  {
+    id: "free",
+    name: "Free",
+    tagline: "Unlimited streaming in the browser — pay only when you download",
+    monthlyUsd: 0,
+    annualUsd: 0,
+    perks: [
+      "Unlimited full song streaming in browser",
+      "Unlimited 30-second beat previews (Preview 1 & Preview 2)",
+      "Flat per-track fee only when downloading singles",
+      "Notify first when new Free features launch",
+    ],
+    highlighted: false,
+    enabled: true,
+    position: 0,
+  },
+  {
+    id: "supporter",
+    name: "Supporter",
+    tagline: "Back new releases and unlock member download perks",
+    monthlyUsd: 9,
+    annualUsd: 89,
+    perks: [
+      "Everything in Free included",
+      "Early access to new singles and demos",
+      "Member discounts on beat store licenses",
+      "Monthly downloadable release pack",
+    ],
+    highlighted: true,
+    enabled: true,
+    position: 1,
+  },
+  {
+    id: "all-access-vip",
+    name: "All-Access VIP",
+    tagline: "Complete music, beat licensing perks, and exclusive studio drops",
+    monthlyUsd: 24,
+    annualUsd: 229,
+    perks: [
+      "Everything in Supporter included",
+      "All released song downloads included",
+      "Priority licensing & studio session updates",
+      "Exclusive video & behind-the-scenes drops",
+    ],
+    highlighted: false,
+    enabled: true,
+    position: 2,
+  },
+];
+
 export function readMembershipTiers(record: ContentRecord | null): MembershipTier[] {
   if (!record) return [];
   const meta = (record.metadata ?? {}) as Record<string, unknown>;
@@ -522,6 +573,39 @@ export function readMembershipTiers(record: ContentRecord | null): MembershipTie
     })
     .filter((t): t is MembershipTier => t !== null)
     .sort((a, b) => a.position - b.position);
+}
+
+export interface FreePromoBannerConfig {
+  enabled: boolean;
+  title: string;
+  body: string;
+  ctaLabel: string;
+  ctaUrl: string;
+}
+
+export const DEFAULT_FREE_PROMO_BANNER: FreePromoBannerConfig = {
+  enabled: false,
+  title: "",
+  body: "",
+  ctaLabel: "",
+  ctaUrl: "",
+};
+
+export function readFreePromoBanner(record: ContentRecord | null): FreePromoBannerConfig {
+  if (!record) return DEFAULT_FREE_PROMO_BANNER;
+  const meta = (record.metadata ?? {}) as Record<string, unknown>;
+  const raw = meta["free_promo_banner"];
+  if (typeof raw !== "object" || raw === null) return DEFAULT_FREE_PROMO_BANNER;
+  const obj = raw as Record<string, unknown>;
+  const rawUrl = typeof obj["ctaUrl"] === "string" ? obj["ctaUrl"].trim() : "";
+  const safeUrl = rawUrl.startsWith("/") ? rawUrl : rawUrl ? safeExternalUrl(rawUrl) ?? "" : "";
+  return {
+    enabled: Boolean(obj["enabled"]),
+    title: String(obj["title"] ?? "").trim(),
+    body: String(obj["body"] ?? "").trim(),
+    ctaLabel: String(obj["ctaLabel"] ?? "").trim(),
+    ctaUrl: safeUrl,
+  };
 }
 
 export function readStorefrontPricing(record: ContentRecord | null): PricingConfig {

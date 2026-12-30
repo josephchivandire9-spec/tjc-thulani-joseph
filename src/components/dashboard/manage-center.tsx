@@ -37,7 +37,8 @@ const MANAGEMENT_AREAS: ManagementArea[] = [
     description:
       "Central home for external services, connections, authentication, health and controlled AI access.",
     icon: Globe,
-    status: "architecture",
+    status: "available",
+    moduleSlug: "integrations",
   },
   {
     slug: "automation",
@@ -54,7 +55,8 @@ const MANAGEMENT_AREAS: ManagementArea[] = [
     description:
       "Control roles, permissions and protected operations across TJC OS.",
     icon: Shield,
-    status: "architecture",
+    status: "available",
+    moduleSlug: "security",
   },
   {
     slug: "settings",

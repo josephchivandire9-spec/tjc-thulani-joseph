@@ -34,9 +34,7 @@ export function OsSidebar() {
   const { atLeast, isAuthenticated } = useAuth();
 
   const visible = DASHBOARD_MODULES.filter(
-    (m) =>
-      (!isAuthenticated || atLeast(m.minRole)) &&
-      (m.group !== "System" || m.slug === "manage-center"),
+    (m) => !isAuthenticated || atLeast(m.minRole),
   );
 
   return (

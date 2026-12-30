@@ -270,6 +270,7 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
                           <button
                             type="button"
                             disabled={!p1Available}
+                            title={!p1Available ? "Preview audio not attached yet" : undefined}
                             onClick={() => handlePlayPreview(beat, 0)}
                             className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-bold shadow-lg text-gold-foreground transition-transform hover:scale-105 active:scale-95 disabled:opacity-45"
                           >
@@ -284,6 +285,7 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
                           <button
                             type="button"
                             disabled={!p2Available}
+                            title={!p2Available ? "Preview audio not attached yet" : undefined}
                             onClick={() => handlePlayPreview(beat, 1)}
                             className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-45 ${
                               p2Playing
@@ -320,6 +322,11 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
                       <h3 className="mt-1 font-display text-xl font-bold text-foreground">
                         {beat.title}
                       </h3>
+                      {!p1Available && !p2Available && (
+                        <p className="mt-1 text-xs text-muted-foreground/75">
+                          Audio preview not attached yet
+                        </p>
+                      )}
 
                       <div className="mt-auto mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
                         <p className="numeric font-mono text-base font-bold text-gold tabular-nums">

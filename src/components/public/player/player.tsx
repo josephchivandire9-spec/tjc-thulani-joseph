@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Lock, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
+import { Download, Lock, Pause, Play, RotateCcw, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react";
 import { SafeImage } from "@/components/public/home/safe-image";
 import { externalMediaProvider, isDirectMediaUrl, resolveMedia } from "@/lib/media";
 import type { ContentRecord } from "@/types";
@@ -33,6 +33,8 @@ export interface Track {
   segmentEndSec?: number;
   /** Optional callback triggered when clicking "Select License" after a beat preview ends. */
   onUnlockClick?: () => void;
+  /** Optional callback triggered when clicking "Download" on a streaming song. */
+  onDownloadClick?: () => void;
 }
 
 /** Builds a playable track from a published song record; null when it has no in-site audio. */
@@ -41,7 +43,7 @@ export function songToTrack(item: ContentRecord): Track | null {
   const uploaded = resolveMedia(metadata, "audio", item.url);
   const external = metadata["audio_url"];
   const src =
-    uploaded && !externalMediaProvider(uploaded)
+    uploaded && externalMediaProvider(uploaded) === "direct"
       ? uploaded
       : isDirectMediaUrl(external)
         ? (external as string)
@@ -70,6 +72,7 @@ interface PlayerState {
   index: number;
   playing: boolean;
   previewEnded: boolean;
+  playbackError: string | null;
   /** Position relative to the active segment (or 0 for full tracks). */
   time: number;
   /** Total length of the active segment (or full track duration). */
@@ -77,6 +80,7 @@ interface PlayerState {
   current: Track | null;
   playQueue: (tracks: Track[], startId?: string) => void;
   toggle: () => void;
+  retryPlayback: () => void;
   next: () => void;
   previous: () => void;
   seek: (relativeSec: number) => void;
@@ -98,6 +102,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
+  const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [volume, setVolume] = useState(0.8);
   const [muted, setMuted] = useState(false);
   const [rawTime, setRawTime] = useState(0);
@@ -141,6 +146,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const next = useCallback(() => {
     setPreviewEnded(false);
+    setPlaybackError(null);
     setIndex((i) => {
       if (i + 1 < queue.length) return i + 1;
       setPlaying(false);
@@ -150,6 +156,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const previous = useCallback(() => {
     setPreviewEnded(false);
+    setPlaybackError(null);
     if (displayTime > 3 && audioRef.current && current) {
       audioRef.current.currentTime = segStart;
       setRawTime(segStart);
@@ -162,6 +169,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const audio = audioRef.current;
     setPreviewEnded(false);
+    setPlaybackError(null);
 
     if (!current || !audio) {
       audio?.pause();
@@ -193,7 +201,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
     if (playing && !previewEnded) {
       applySegmentStart(audio, current);
-      void audio.play().catch(() => setPlaying(false));
+      void audio.play().catch((err: unknown) => {
+        const name = err instanceof Error ? err.name : "";
+        if (name === "AbortError") return;
+        setPlaying(false);
+        if (name !== "NotAllowedError") {
+          setPlaybackError("Unable to play this audio file. Check the link or retry.");
+        }
+      });
     } else {
       audio.pause();
     }
@@ -211,6 +226,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         return;
       }
       setPreviewEnded(false);
+      setPlaybackError(null);
       setQueue(playable);
       setIndex(start);
       setPlaying(true);
@@ -220,6 +236,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const toggle = useCallback(() => {
     if (!current || !audioRef.current) return;
+    setPlaybackError(null);
     if (previewEnded) {
       setPreviewEnded(false);
       audioRef.current.currentTime = segStart;
@@ -230,12 +247,32 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setPlaying((p) => !p);
   }, [current, previewEnded, segStart]);
 
+  const retryPlayback = useCallback(() => {
+    const audio = audioRef.current;
+    if (!current || !audio) return;
+    setPlaybackError(null);
+    setPreviewEnded(false);
+    audio.src = current.src;
+    audio.load();
+    setRawTime(segStart);
+    setPlaying(true);
+    void audio.play().catch((err: unknown) => {
+      const name = err instanceof Error ? err.name : "";
+      if (name === "AbortError") return;
+      setPlaying(false);
+      if (name !== "NotAllowedError") {
+        setPlaybackError("Unable to play this audio file. Check the link or retry.");
+      }
+    });
+  }, [current, segStart]);
+
   const seek = useCallback(
     (relativeSec: number) => {
       if (!current || !audioRef.current) return;
       const clampedRel = Math.max(0, Math.min(displayDuration, relativeSec));
       const targetRaw = segStart + clampedRel;
       setPreviewEnded(false);
+      setPlaybackError(null);
       setRawTime(targetRaw);
       try {
         audioRef.current.currentTime = targetRaw;
@@ -249,6 +286,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => {
     setPlaying(false);
     setPreviewEnded(false);
+    setPlaybackError(null);
     setQueue([]);
     audioRef.current?.pause();
   }, []);
@@ -259,17 +297,35 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       index,
       playing,
       previewEnded,
+      playbackError,
       time: displayTime,
       duration: displayDuration,
       current,
       playQueue,
       toggle,
+      retryPlayback,
       next,
       previous,
       seek,
       close,
     }),
-    [queue, index, playing, previewEnded, displayTime, displayDuration, current, playQueue, toggle, next, previous, seek, close],
+    [
+      queue,
+      index,
+      playing,
+      previewEnded,
+      playbackError,
+      displayTime,
+      displayDuration,
+      current,
+      playQueue,
+      toggle,
+      retryPlayback,
+      next,
+      previous,
+      seek,
+      close,
+    ],
   );
 
   const progressPct = displayDuration > 0 ? Math.min(100, (displayTime / displayDuration) * 100) : 0;
@@ -290,10 +346,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           }
         }}
         onPlay={() => {
-          if (!previewEnded) setPlaying(true);
+          if (!previewEnded) {
+            setPlaybackError(null);
+            setPlaying(true);
+          }
         }}
         onPause={() => {
           if (!audioRef.current?.ended) setPlaying(false);
+        }}
+        onError={() => {
+          if (!current) return;
+          setPlaying(false);
+          setPlaybackError("Unable to play this audio file. Check the link or retry.");
         }}
         onTimeUpdate={(e) => {
           const t = e.currentTarget.currentTime;
@@ -371,19 +435,34 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                       </span>
                     )}
                   </div>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {current.kind === "beat"
-                      ? previewEnded
-                        ? `${current.previewLabel ?? "Preview"} ended · Choose a license to request this beat`
-                        : `${current.previewLabel ?? "Preview"} (${formatDuration(displayDuration)} clip)${current.bpm ? ` · ${current.bpm} BPM` : ""}`
-                      : [current.artist, current.album].filter(Boolean).join(" · ") || "Streaming free"}
+                  <p
+                    className={`truncate text-xs ${
+                      playbackError ? "text-amber-400" : "text-muted-foreground"
+                    }`}
+                  >
+                    {playbackError
+                      ? playbackError
+                      : current.kind === "beat"
+                        ? previewEnded
+                          ? `${current.previewLabel ?? "Preview"} ended · Choose a license to request this beat`
+                          : `${current.previewLabel ?? "Preview"} (${formatDuration(displayDuration)} clip)${current.bpm ? ` · ${current.bpm} BPM` : ""}`
+                        : [current.artist, current.album].filter(Boolean).join(" · ") || "Streaming free"}
                   </p>
                 </div>
               </div>
 
               {/* Controls */}
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                {previewEnded && current.onUnlockClick ? (
+                {playbackError ? (
+                  <button
+                    type="button"
+                    onClick={retryPlayback}
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-amber-500/50 bg-amber-500/10 px-3 text-xs font-semibold text-amber-300 transition-colors hover:bg-amber-500/20"
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden />
+                    Retry
+                  </button>
+                ) : previewEnded && current.onUnlockClick ? (
                   <button
                     type="button"
                     onClick={current.onUnlockClick}
@@ -391,6 +470,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
                   >
                     <Lock className="size-3.5" aria-hidden />
                     Select License
+                  </button>
+                ) : current.kind === "song" && current.onDownloadClick ? (
+                  <button
+                    type="button"
+                    onClick={current.onDownloadClick}
+                    className="hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-secondary/70 px-3 text-xs font-semibold text-foreground transition-colors hover:border-gold hover:text-gold sm:inline-flex"
+                  >
+                    <Download className="size-3.5 text-gold" aria-hidden />
+                    Download
                   </button>
                 ) : null}
 
