@@ -11,6 +11,7 @@ import { DEFAULT_CURRENCIES, DEFAULT_PRICING_CONFIG, formatConvertedPrice } from
 import { safeExternalUrl } from "@/lib/media";
 import { services } from "@/services";
 import type { ContentRecord } from "@/types";
+import { CatalogPricingPanel } from "@/components/dashboard/catalog-pricing-panel";
 import {
   DEFAULT_FREE_PROMO_BANNER,
   DEFAULT_MEMBERSHIP_TIERS,
@@ -54,6 +55,7 @@ export function StorefrontManager() {
   const [tiers, setTiers] = useState<MembershipTier[]>([]);
   const [promoBanner, setPromoBanner] = useState<FreePromoBannerConfig>(DEFAULT_FREE_PROMO_BANNER);
   const [hydrated, setHydrated] = useState(false);
+  const [activeTab, setActiveTab] = useState<"global" | "catalog" | "bulk" | "memberships">("global");
 
   useEffect(() => {
     if (!configQuery.isPending && !hydrated && configQuery.data) {
@@ -238,11 +240,57 @@ export function StorefrontManager() {
         <p className="text-xs uppercase tracking-[0.28em] text-gold">Storefront · Zero SQL</p>
         <h1 className="mt-3 font-display text-3xl font-semibold">Memberships & Pricing</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Configure your global USD song download price, pre-saved currency conversion rates, and membership tiers. Everything saves directly into your existing Supabase <code>site_configuration</code> table.
+          Full pricing control across songs, beats, 4-tier license defaults, memberships, currency rates, and bulk percentage adjustments. Everything saves directly into your existing Supabase tables.
         </p>
       </div>
 
+      {/* Unified Console Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-border pb-3" role="tablist" aria-label="Pricing sections">
+        {[
+          { id: "global", label: "Global & Currencies" },
+          { id: "catalog", label: "Songs & Beats Prices" },
+          { id: "bulk", label: "Bulk % Adjuster" },
+          { id: "memberships", label: "Memberships & Banner" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id as typeof activeTab)}
+            className={`h-9 whitespace-nowrap rounded-md px-4 text-xs font-semibold transition-colors ${
+              activeTab === tab.id
+                ? "bg-gold text-gold-foreground"
+                : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "catalog" && (
+        <CatalogPricingPanel
+          mode="catalog"
+          globalSongUsd={previewUsd}
+          membershipTiers={tiers}
+          tiersRecord={configQuery.data?.tiersRecord ?? null}
+          onMembershipTiersApplied={setTiers}
+        />
+      )}
+
+      {activeTab === "bulk" && (
+        <CatalogPricingPanel
+          mode="bulk"
+          globalSongUsd={previewUsd}
+          membershipTiers={tiers}
+          tiersRecord={configQuery.data?.tiersRecord ?? null}
+          onMembershipTiersApplied={setTiers}
+        />
+      )}
+
       {/* Pricing & Currency Rates */}
+      {activeTab === "global" && (
       <Card className="surface-panel border-border">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -295,8 +343,10 @@ export function StorefrontManager() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Optional Free-Tier Promo / Sponsor Banner */}
+      {activeTab === "memberships" && (
       <Card className="surface-panel border-border">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -359,8 +409,10 @@ export function StorefrontManager() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Membership Tiers Manager */}
+      {activeTab === "memberships" && (
       <Card className="surface-panel border-border">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -528,6 +580,7 @@ export function StorefrontManager() {
           )}
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }

@@ -315,6 +315,13 @@ export async function streamTjcAi(
         }
 
         if (
+          parsed.type === "action_proposal"
+        ) {
+          options?.onEvent?.(parsed);
+          continue;
+        }
+
+        if (
           parsed.type === "done"
         ) {
           options?.onEvent?.(parsed);

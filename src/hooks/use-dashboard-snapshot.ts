@@ -113,11 +113,18 @@ export function useDashboardSnapshot(enabled = true) {
         (r) => r.deleted_at === null && r.status === "published",
       );
       const songRecords = activeSongsAndBeats.filter((r) => !isBeatRecord(r)).map(recordToSong);
-      const beatRecords = activeSongsAndBeats.filter((r) => isBeatRecord(r)).map(recordToBeat);
+      const beatRecords = activeSongsAndBeats.filter((r) => isBeatRecord(r)).map((item) => recordToBeat(item));
 
-      const songsMissingAudio = songRecords.filter((s) => !s.audioUrl).length;
+      const songsMissingAudio = songRecords.filter(
+        (s) => !s.audioUrl && !s.embed && s.externalLinks.length === 0,
+      ).length;
       const beatsMissingPreviews = beatRecords.filter(
-        (b) => !b.previews[0].clipUrl && !b.previews[1].clipUrl && !b.audioUrl,
+        (b) =>
+          !b.previews[0].clipUrl &&
+          !b.previews[1].clipUrl &&
+          !b.audioUrl &&
+          !b.embed &&
+          b.externalLinks.length === 0,
       ).length;
 
       const activeContacts = contactsRes.items.filter((r) => r.deleted_at === null);

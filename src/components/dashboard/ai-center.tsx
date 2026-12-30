@@ -15,10 +15,13 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { streamTjcAi } from "@/services/ai/gateway";
-import type { AIMessage } from "@/services/ai/types";
+import type { AIMessage, AIPricingProposal } from "@/services/ai/types";
+import { parseLocalPricingCommand } from "@/lib/ai-pricing-actions";
+import { AIActionProposalCard } from "@/components/dashboard/ai-action-card";
 
 interface ChatMessage extends AIMessage {
   id: string;
+  proposal?: AIPricingProposal;
 }
 
 interface SpeechRecognitionAlternativeLike {
@@ -1280,6 +1283,24 @@ export function AICenter() {
         },
       ];
 
+    const localProposal = parseLocalPricingCommand(cleanContent);
+    if (localProposal) {
+      const proposalMessage: ChatMessage = {
+        ...createMessage(
+          "assistant",
+          "Here is the live price preview before anything changes. Review every row below and click Approve & Apply when ready.",
+        ),
+        proposal: localProposal,
+      };
+      setPrompt("");
+      setMessages((current) => [
+        ...current,
+        userMessage,
+        proposalMessage,
+      ]);
+      return;
+    }
+
     setPrompt("");
 
     setMessages((current) => [
@@ -1316,6 +1337,26 @@ export function AICenter() {
                               content:
                                 message.content +
                                 event.content,
+                            }
+                          : message,
+                    ),
+                );
+
+                return;
+              }
+
+              if (
+                event.type === "action_proposal"
+              ) {
+                setMessages(
+                  (current) =>
+                    current.map(
+                      (message) =>
+                        message.id ===
+                        assistantMessage.id
+                          ? {
+                              ...message,
+                              proposal: event.proposal,
                             }
                           : message,
                     ),
@@ -1518,9 +1559,25 @@ export function AICenter() {
 
                 <p className="mt-3 text-sm leading-6 text-muted-foreground">
                   Ask TJC AI a question, explore an idea,
-                  or work with your TJC OS knowledge and
-                  systems.
+                  or preview pricing updates for approval.
                 </p>
+
+                <div className="mt-5 flex flex-wrap justify-center gap-2">
+                  {[
+                    "Decrease all beat prices by 5%",
+                    "Increase all song prices by 10%",
+                    "Set basic license to $25",
+                  ].map((sample) => (
+                    <button
+                      key={sample}
+                      type="button"
+                      onClick={() => void handleSubmitContent(sample)}
+                      className="rounded-full border border-border bg-background/70 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-gold/60 hover:text-gold"
+                    >
+                      {sample}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           ) : (
@@ -1600,6 +1657,9 @@ export function AICenter() {
                         </div>
                       ) : null}
                     </div>
+                    {!isUser && message.proposal ? (
+                      <AIActionProposalCard proposal={message.proposal} />
+                    ) : null}
                   </div>
                 </div>
               );

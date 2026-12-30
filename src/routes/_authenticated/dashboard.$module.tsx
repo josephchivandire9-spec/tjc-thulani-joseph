@@ -1,4 +1,5 @@
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowUpRight, PackageCheck } from "lucide-react";
 import { DASHBOARD_MODULES, getModule } from "@/config/dashboard-modules";
 import { ModuleWorkspace } from "@/components/dashboard/module-workspace";
 import { OverviewModule } from "@/components/dashboard/overview-module";
@@ -22,6 +23,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { ManageCenter } from "@/components/dashboard/manage-center";
 import { IntegrationsManager } from "@/components/dashboard/integrations-manager";
 import { SecurityManager } from "@/components/dashboard/security-manager";
+import { SearchIndexPanel } from "@/components/dashboard/search-index-panel";
 
 export const Route = createFileRoute("/_authenticated/dashboard/$module")({
   beforeLoad: ({ params }) => {
@@ -138,7 +140,26 @@ function ModulePage() {
   }
 
   if (module.slug === "beats") {
-    return <BeatsManager />;
+    return (
+      <>
+        {atLeast("admin") && (
+          <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/25 bg-gold/5 px-4 py-2.5 text-xs">
+            <span className="flex items-center gap-2 text-foreground">
+              <PackageCheck className="size-4 text-gold" aria-hidden />
+              Uploaded a beat? Prepare its Zoningo distributor package &amp; YouTube/TikTok/Instagram captions.
+            </span>
+            <Link
+              to="/dashboard/$module"
+              params={{ module: "integrations" }}
+              className="inline-flex items-center gap-1 font-semibold text-gold hover:underline"
+            >
+              Open Delivery Package <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
+        )}
+        <BeatsManager />
+      </>
+    );
   }
 
   if (module.slug === "storefront") {
@@ -153,10 +174,28 @@ function ModulePage() {
 
   if (schema) {
     return (
-      <ContentManager
-        schema={schema}
-        description={module.description}
-      />
+      <>
+        {module.slug === "seo" && <SearchIndexPanel />}
+        {(module.slug === "music" || module.slug === "videos") && atLeast("admin") && (
+          <div className="mx-auto mb-5 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-xl border border-gold/25 bg-gold/5 px-4 py-2.5 text-xs">
+            <span className="flex items-center gap-2 text-foreground">
+              <PackageCheck className="size-4 text-gold" aria-hidden />
+              Upload once here, then open the Zoningo checklist, social captions &amp; delivery package.
+            </span>
+            <Link
+              to="/dashboard/$module"
+              params={{ module: "integrations" }}
+              className="inline-flex items-center gap-1 font-semibold text-gold hover:underline"
+            >
+              Open Delivery Package <ArrowUpRight className="size-3.5" aria-hidden />
+            </Link>
+          </div>
+        )}
+        <ContentManager
+          schema={schema}
+          description={module.description}
+        />
+      </>
     );
   }
 

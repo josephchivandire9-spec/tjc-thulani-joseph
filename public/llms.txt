@@ -1,0 +1,30 @@
+# TJC | Thulani Joseph (TJC OS)
+
+> Official music, original beats, videos, stories, and licensing platform for artist, producer, and creator Thulani Joseph (TJC).
+
+## Primary Site
+- Home: https://my-page.tjc-thulani-joseph-os.workers.dev/
+- Sitemap: https://my-page.tjc-thulani-joseph-os.workers.dev/sitemap.xml
+
+## Core Sections
+- Music (free browser streaming, optional HQ downloads): https://my-page.tjc-thulani-joseph-os.workers.dev/music
+- Beat Store (original instrumentals with dual 30-second previews & 4-tier licensing: Basic, Premium, Unlimited, Exclusive): https://my-page.tjc-thulani-joseph-os.workers.dev/beats
+- Membership (Free, Supporter, All-Access VIP plans): https://my-page.tjc-thulani-joseph-os.workers.dev/membership
+- Public Licence Verification Portal (verify TJC OS issued beat licences): https://my-page.tjc-thulani-joseph-os.workers.dev/verify
+- Videos (music videos, visualizers, studio sessions): https://my-page.tjc-thulani-joseph-os.workers.dev/videos
+- Gallery (official photos & press visuals): https://my-page.tjc-thulani-joseph-os.workers.dev/gallery
+- Projects (creative & business ventures): https://my-page.tjc-thulani-joseph-os.workers.dev/projects
+- Blog & Updates: https://my-page.tjc-thulani-joseph-os.workers.dev/blog
+- News: https://my-page.tjc-thulani-joseph-os.workers.dev/news
+- About / Biography: https://my-page.tjc-thulani-joseph-os.workers.dev/about
+- Contact & Bookings: https://my-page.tjc-thulani-joseph-os.workers.dev/contact
+- Official Social & Streaming Links: https://my-page.tjc-thulani-joseph-os.workers.dev/links
+
+## Licensing & Usage Notes
+- All released songs stream free on the official Free Plan; HQ downloads carry a flat per-track fee.
+- Beat licences are issued under the TJC OS 16-section Music Licensing Agreement with unique QR-verifiable licence IDs.
+- Prior non-exclusive buyers retain their rights when an Exclusive licence is issued.
+
+## Policies
+- Privacy: https://my-page.tjc-thulani-joseph-os.workers.dev/privacy
+- Terms: https://my-page.tjc-thulani-joseph-os.workers.dev/terms
