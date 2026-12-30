@@ -46,13 +46,21 @@ export function MediaField({ label, bucket, accept, value, onChange }: Props) {
     }
     setPercent(0);
     try {
-      const { file: payload } = await optimizeImage(file);
+      const { file: payload, originalSize, optimized } = await optimizeImage(file);
       const path = `${Date.now()}-${safeName(payload.name) || "file"}`;
       const result = await services().storage.uploadWithProgress(bucket, path, payload, { onProgress: setPercent });
       if (result.error) throw new Error(result.error.message);
       onChange({ bucket, path, name: payload.name, mimeType: payload.type, size: payload.size });
       void existing.refetch();
-      toast.success(`${payload.name} uploaded and attached`);
+      const fmt = (bytes: number) =>
+        bytes >= 1024 * 1024
+          ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      toast.success(
+        optimized
+          ? `${payload.name} optimized & uploaded (${fmt(originalSize)} → ${fmt(payload.size)})`
+          : `${payload.name} uploaded and attached`,
+      );
     } catch (error) {
       toast.error(`${file.name} failed to upload`, { description: error instanceof Error ? error.message : "Please try again." });
     } finally {

@@ -6,9 +6,11 @@ import { INTEGRATIONS } from "@/config/integrations";
 import { useAuth } from "@/contexts/auth-context";
 import { getModule } from "@/config/dashboard-modules";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { ZoningoDeliveryPanel } from "@/components/dashboard/zoningo-delivery-panel";
 
 const CATEGORY_LABELS: Record<string, string> = {
   ai: "Intelligence",
+  distribution: "Music Distribution",
   social: "Social Platforms",
   music: "Music Platforms",
   messaging: "Messaging",
@@ -94,6 +96,9 @@ export function IntegrationsManager() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Central Release & Zoningo Distributor Delivery Package */}
+      <ZoningoDeliveryPanel />
 
       {/* Adapter registry grouped by category */}
       <Card className="surface-panel border-border">

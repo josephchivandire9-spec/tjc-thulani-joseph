@@ -1,5 +1,6 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Play } from "lucide-react";
 import { EmptyState } from "@/components/layout/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { services } from "@/services";
@@ -12,8 +13,10 @@ import {
 } from "@/lib/media";
 import type { ContentRecord } from "@/types";
 import { SafeImage } from "@/components/public/home/safe-image";
+import { DynamicJsonLd, buildMediaListSchema } from "@/components/public/dynamic-schema";
+import { ShareButton } from "@/components/public/share-button";
 import { songToTrack, usePlayer } from "@/components/public/player/player";
-import { Play } from "lucide-react";
+import { useSharedItemHighlight, sharedItemElementId } from "@/hooks/use-shared-item";
 
 type Kind =
   | "audio"
@@ -210,6 +213,18 @@ export function MediaCollection({
         }),
   });
 
+  const items = useMemo(
+    () => query.data?.data?.items ?? [],
+    [query.data?.data?.items],
+  );
+  const schemaData = useMemo(
+    () => buildMediaListSchema(resource, items),
+    [resource, items],
+  );
+  const highlightedId = useSharedItemHighlight(!query.isPending && items.length > 0);
+  const sharePath =
+    resource === "songs" ? "/music" : resource === "videos" ? "/videos" : "/gallery";
+
   if (query.isPending) {
     return (
       <section className="container-tjc section-y">
@@ -226,10 +241,6 @@ export function MediaCollection({
       </section>
     );
   }
-
-  const items =
-    query.data?.data
-      ?.items ?? [];
 
   if (
     query.data?.error ||
@@ -250,6 +261,7 @@ export function MediaCollection({
 
   return (
     <section className="container-tjc section-y">
+      <DynamicJsonLd schemaKey={`media-${resource}`} data={schemaData} />
       {tracks.length > 0 && (
         <button
           type="button"
@@ -340,7 +352,10 @@ export function MediaCollection({
             return (
               <article
                 key={item.id}
-                className="surface-panel flex h-full flex-col overflow-hidden rounded-2xl"
+                id={sharedItemElementId(item.id)}
+                className={`surface-panel flex h-full scroll-mt-24 flex-col overflow-hidden rounded-2xl ${
+                  highlightedId === item.id ? "ring-2 ring-gold/70" : ""
+                }`}
               >
                 {kind ===
                   "image" &&
@@ -414,16 +429,25 @@ export function MediaCollection({
                   )}
 
                 <div className="flex flex-1 flex-col p-6">
-                  {item.category && (
-                    <p className="text-xs uppercase tracking-[0.28em] text-gold">
-                      {item.category}
-                    </p>
-                  )}
-
-                  <h2 className="mt-3 font-display text-xl font-semibold">
-                    {item.title ??
-                      "Untitled"}
-                  </h2>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      {item.category && (
+                        <p className="text-xs uppercase tracking-[0.28em] text-gold">
+                          {item.category}
+                        </p>
+                      )}
+                      <h2 className={`${item.category ? "mt-2" : ""} font-display text-xl font-semibold`}>
+                        {item.title ??
+                          "Untitled"}
+                      </h2>
+                    </div>
+                    <ShareButton
+                      path={sharePath}
+                      itemId={item.id}
+                      title={item.title ?? "TJC Release"}
+                      {...(artist ? { text: artist } : {})}
+                    />
+                  </div>
 
                   {(artist ||
                     album) && (

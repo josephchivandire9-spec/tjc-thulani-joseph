@@ -47,16 +47,17 @@ export function usePublishedSongs(limit = 60) {
 
 export function usePublishedBeats(limit = 60) {
   const query = usePublishedCatalogRecords(limit);
+  const { templates } = usePublishedLicenseTemplates();
   const beats = useMemo(
     () =>
       query.items
         .filter((item) => isBeatRecord(item))
-        .map(recordToBeat)
+        .map((item) => recordToBeat(item, templates))
         .sort((a, b) => {
           if (a.featured !== b.featured) return a.featured ? -1 : 1;
           return 0;
         }),
-    [query.items],
+    [query.items, templates],
   );
   return { beats, pending: query.pending, error: query.error };
 }

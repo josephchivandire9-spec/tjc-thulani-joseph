@@ -4,12 +4,14 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Lock,
   Pause,
   Play,
   RotateCcw,
   Search,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,15 +19,18 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SafeImage } from "@/components/public/home/safe-image";
 import { AdminEmptyState } from "@/components/public/admin-empty-state";
 import { InfoHint } from "@/components/public/info-hint";
+import { DynamicJsonLd, buildBeatListSchema } from "@/components/public/dynamic-schema";
+import { InlineMediaEmbed } from "@/components/public/inline-media-embed";
+import { ShareButton } from "@/components/public/share-button";
 import { usePlayer, type Track } from "@/components/public/player/player";
 import { useCurrency } from "@/contexts/currency-context";
 import { useStorefront } from "@/contexts/storefront-context";
-import { usePublishedBeats } from "@/hooks/use-storefront-data";
+import { useSharedItemHighlight, sharedItemElementId } from "@/hooks/use-shared-item";
+import { usePublishedBeats, usePublishedLicenseTemplates } from "@/hooks/use-storefront-data";
 import {
   BEAT_GENRES,
   BEAT_MOODS,
   BPM_RANGES,
-  DEFAULT_LICENSE_TIERS,
   formatDuration,
   type StorefrontBeat,
 } from "@/types/storefront";
@@ -39,11 +44,15 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
   const { formatPrice } = useCurrency();
   const { openBeatLicenseModal, hasPendingBeatOrder, setLibraryOpen } = useStorefront();
   const { beats, pending } = usePublishedBeats(60);
+  const { templates: licenseTemplates } = usePublishedLicenseTemplates();
 
   const [genre, setGenre] = useState<string>("All");
   const [mood, setMood] = useState<string>("All");
   const [bpmRangeId, setBpmRangeId] = useState<string>("all");
   const [search, setSearch] = useState("");
+  const [expandedEmbedId, setExpandedEmbedId] = useState<string | null>(null);
+
+  const beatSchema = useMemo(() => buildBeatListSchema(beats), [beats]);
 
   const activeBpmRange = BPM_RANGES.find((r) => r.id === bpmRangeId) ?? BPM_RANGES[0];
 
@@ -62,6 +71,7 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
   }, [beats, genre, mood, activeBpmRange, search]);
 
   const displayedBeats = previewMode ? filteredBeats.slice(0, 3) : filteredBeats;
+  const highlightedId = useSharedItemHighlight(!pending && displayedBeats.length > 0);
   const hasFilters = genre !== "All" || mood !== "All" || bpmRangeId !== "all" || search.trim() !== "";
 
   function resetFilters() {
@@ -102,6 +112,7 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
 
   return (
     <section id="beats" className={previewMode ? "section-y border-t border-border" : "py-10 sm:py-14"}>
+      <DynamicJsonLd schemaKey="beat-store" data={beatSchema} />
       <div className="container-tjc">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
@@ -239,18 +250,26 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {displayedBeats.map((beat) => {
                 const pendingOrder = hasPendingBeatOrder(beat.id);
-                const lowestPriceUsd = beat.licenses[0]?.priceUsd ?? 29;
+                const lowestPriceUsd =
+                  beat.licenses[0]?.priceUsd ?? licenseTemplates[0]?.priceUsd ?? 29;
                 const p1Id = `${beat.id}:preview:1`;
                 const p2Id = `${beat.id}:preview:2`;
                 const p1Playing = player.current?.id === p1Id && player.playing;
                 const p2Playing = player.current?.id === p2Id && player.playing;
                 const p1Available = Boolean(beat.previews[0].clipUrl ?? beat.audioUrl);
                 const p2Available = Boolean(beat.previews[1].clipUrl ?? beat.audioUrl);
+                const hasDirectPreview = p1Available || p2Available;
+                const hasEmbed = Boolean(beat.embed);
+                const firstExternalLink = beat.externalLinks[0] ?? null;
+                const isEmbedOpen = expandedEmbedId === beat.id && hasEmbed;
 
                 return (
                   <article
                     key={beat.id}
-                    className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-transform duration-200 hover:-translate-y-0.5 hover:border-gold/40"
+                    id={sharedItemElementId(beat.id)}
+                    className={`flex h-full scroll-mt-24 flex-col overflow-hidden rounded-xl border bg-card transition-transform duration-200 hover:-translate-y-0.5 hover:border-gold/40 ${
+                      highlightedId === beat.id ? "border-gold ring-2 ring-gold/70" : "border-border"
+                    }`}
                   >
                     <div className="relative aspect-[4/3] overflow-hidden bg-secondary">
                       {beat.cover ? (
@@ -267,39 +286,66 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
 
                       <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={!p1Available}
-                            title={!p1Available ? "Preview audio not attached yet" : undefined}
-                            onClick={() => handlePlayPreview(beat, 0)}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-bold shadow-lg text-gold-foreground transition-transform hover:scale-105 active:scale-95 disabled:opacity-45"
-                          >
-                            {p1Playing ? (
-                              <Pause className="size-3.5 fill-current" aria-hidden />
-                            ) : (
-                              <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
-                            )}
-                            Preview 1
-                          </button>
+                          {hasDirectPreview ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={!p1Available}
+                                title={!p1Available ? "Preview audio not attached yet" : undefined}
+                                onClick={() => handlePlayPreview(beat, 0)}
+                                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-3 text-xs font-bold shadow-lg text-gold-foreground transition-transform hover:scale-105 active:scale-95 disabled:opacity-45"
+                              >
+                                {p1Playing ? (
+                                  <Pause className="size-3.5 fill-current" aria-hidden />
+                                ) : (
+                                  <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
+                                )}
+                                Preview 1
+                              </button>
 
-                          <button
-                            type="button"
-                            disabled={!p2Available}
-                            title={!p2Available ? "Preview audio not attached yet" : undefined}
-                            onClick={() => handlePlayPreview(beat, 1)}
-                            className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-45 ${
-                              p2Playing
-                                ? "border-gold bg-gold text-gold-foreground"
-                                : "border-white/30 bg-black/55 text-white hover:border-gold"
-                            }`}
-                          >
-                            {p2Playing ? (
-                              <Pause className="size-3.5 fill-current" aria-hidden />
-                            ) : (
-                              <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
-                            )}
-                            Preview 2
-                          </button>
+                              <button
+                                type="button"
+                                disabled={!p2Available}
+                                title={!p2Available ? "Preview audio not attached yet" : undefined}
+                                onClick={() => handlePlayPreview(beat, 1)}
+                                className={`inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-bold backdrop-blur-md transition-transform hover:scale-105 active:scale-95 disabled:opacity-45 ${
+                                  p2Playing
+                                    ? "border-gold bg-gold text-gold-foreground"
+                                    : "border-white/30 bg-black/55 text-white hover:border-gold"
+                                }`}
+                              >
+                                {p2Playing ? (
+                                  <Pause className="size-3.5 fill-current" aria-hidden />
+                                ) : (
+                                  <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
+                                )}
+                                Preview 2
+                              </button>
+                            </>
+                          ) : hasEmbed ? (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedEmbedId(isEmbedOpen ? null : beat.id)}
+                              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-3.5 text-xs font-bold shadow-lg text-gold-foreground transition-transform hover:scale-105 active:scale-95"
+                            >
+                              {isEmbedOpen ? (
+                                <X className="size-3.5" aria-hidden />
+                              ) : (
+                                <Play className="size-3.5 translate-x-px fill-current" aria-hidden />
+                              )}
+                              {isEmbedOpen ? "Close Player" : "Play Preview"}
+                            </button>
+                          ) : firstExternalLink ? (
+                            <a
+                              href={firstExternalLink.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gold px-3.5 text-xs font-bold shadow-lg text-gold-foreground transition-transform hover:scale-105 active:scale-95"
+                            >
+                              Listen on {firstExternalLink.label}
+                              <ExternalLink className="size-3.5" aria-hidden />
+                            </a>
+                          ) : null}
                         </div>
 
                         {beat.durationSec > 0 && (
@@ -322,46 +368,61 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
                       <h3 className="mt-1 font-display text-xl font-bold text-foreground">
                         {beat.title}
                       </h3>
-                      {!p1Available && !p2Available && (
+                      {!hasDirectPreview && !hasEmbed && !firstExternalLink && (
                         <p className="mt-1 text-xs text-muted-foreground/75">
                           Audio preview not attached yet
                         </p>
                       )}
+                      {isEmbedOpen && beat.embed && (
+                        <div className="mt-3 overflow-hidden rounded-lg border border-border bg-background/60">
+                          <InlineMediaEmbed embed={beat.embed} compact />
+                        </div>
+                      )}
 
-                      <div className="mt-auto mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
-                        <p className="numeric font-mono text-base font-bold text-gold tabular-nums">
-                          {beat.soldExclusively
-                            ? "Sold Exclusively"
-                            : pendingOrder
-                              ? "Pending"
-                              : formatPrice(lowestPriceUsd)}
-                        </p>
+                      <div className="mt-auto pt-5">
+                        <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                          <p className="numeric font-mono text-base font-bold text-gold tabular-nums">
+                            {beat.soldExclusively
+                              ? "Sold Exclusively"
+                              : pendingOrder
+                                ? "Pending"
+                                : formatPrice(lowestPriceUsd)}
+                          </p>
 
-                        {beat.soldExclusively ? (
-                          <Button size="sm" variant="outline" disabled className="gap-1.5 opacity-70">
-                            <Lock className="size-3.5" aria-hidden />
-                            Unavailable
-                          </Button>
-                        ) : pendingOrder ? (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setLibraryOpen(true)}
-                            className="gap-1.5 border-amber-500/50 text-amber-400"
-                          >
-                            <Clock className="size-3.5" aria-hidden />
-                            Pending
-                          </Button>
-                        ) : (
-                          <Button
-                            size="sm"
-                            onClick={() => openBeatLicenseModal(beat)}
-                            className="btn-gold gap-1.5 font-semibold text-gold-foreground"
-                          >
-                            <Lock className="size-3.5" aria-hidden />
-                            License
-                          </Button>
-                        )}
+                          <div className="flex items-center gap-2">
+                            <ShareButton
+                              path="/beats"
+                              itemId={beat.id}
+                              title={beat.title}
+                              text={`${beat.genre} · ${beat.bpm} BPM`}
+                            />
+                            {beat.soldExclusively ? (
+                              <Button size="sm" variant="outline" disabled className="gap-1.5 opacity-70">
+                                <Lock className="size-3.5" aria-hidden />
+                                Unavailable
+                              </Button>
+                            ) : pendingOrder ? (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setLibraryOpen(true)}
+                                className="gap-1.5 border-amber-500/50 text-amber-400"
+                              >
+                                <Clock className="size-3.5" aria-hidden />
+                                Pending
+                              </Button>
+                            ) : (
+                              <Button
+                                size="sm"
+                                onClick={() => openBeatLicenseModal(beat)}
+                                className="btn-gold gap-1.5 font-semibold text-gold-foreground"
+                              >
+                                <Lock className="size-3.5" aria-hidden />
+                                License
+                              </Button>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -381,7 +442,7 @@ export function BeatStoreSection({ previewMode = false }: BeatStoreSectionProps)
               />
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {DEFAULT_LICENSE_TIERS.map((tier) => (
+              {licenseTemplates.map((tier) => (
                 <div
                   key={tier.id}
                   className={`rounded-xl border p-5 ${

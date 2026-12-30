@@ -7,7 +7,19 @@ import {
   maskBuyerName,
   type EffectiveLicenceStatus,
 } from "@/config/licence-agreement";
-import { externalMediaProvider, getMediaRef, isDirectMediaUrl, mediaUrl, resolveMedia, safeExternalUrl, type MediaRef } from "@/lib/media";
+import {
+  externalMediaProvider,
+  getExternalMediaEmbed,
+  getExternalMediaLinks,
+  getMediaRef,
+  isDirectMediaUrl,
+  mediaUrl,
+  resolveMedia,
+  safeExternalUrl,
+  type ExternalMediaEmbed,
+  type ExternalMediaLink,
+  type MediaRef,
+} from "@/lib/media";
 import type { ContentRecord } from "@/types";
 
 export const STOREFRONT_PRICING_SLUG = "storefront-pricing";
@@ -62,6 +74,8 @@ export interface StorefrontBeat {
   durationSec: number;
   cover: string | null;
   audioUrl: string | null;
+  embed: ExternalMediaEmbed | null;
+  externalLinks: ExternalMediaLink[];
   description: string;
   lyricsSheet: string;
   previews: [BeatPreviewSegment, BeatPreviewSegment];
@@ -82,6 +96,8 @@ export interface StorefrontSong {
   durationSec: number | null;
   cover: string | null;
   audioUrl: string | null;
+  embed: ExternalMediaEmbed | null;
+  externalLinks: ExternalMediaLink[];
   description: string;
   downloadPriceUsd: number | null;
   featured: boolean;
@@ -344,6 +360,51 @@ function resolveDirectAudioUrl(item: ContentRecord, key: string): string | null 
   return null;
 }
 
+const AUDIO_PLATFORM_KEYS = [
+  "spotify_url",
+  "apple_music_url",
+  "soundcloud_url",
+  "youtube_url",
+];
+
+function resolveAudioLinks(item: ContentRecord): {
+  embed: ExternalMediaEmbed | null;
+  externalLinks: ExternalMediaLink[];
+} {
+  const meta = (item.metadata ?? {}) as Record<string, unknown>;
+  const candidates = [
+    meta["audio_url"],
+    item.url,
+    meta["spotify_url"],
+    meta["soundcloud_url"],
+    meta["youtube_url"],
+  ];
+  let embed: ExternalMediaEmbed | null = null;
+  for (const candidate of candidates) {
+    const found = getExternalMediaEmbed(candidate);
+    if (found) {
+      embed = found;
+      break;
+    }
+  }
+  const links = getExternalMediaLinks(meta, AUDIO_PLATFORM_KEYS);
+  if (links.length === 0 && typeof meta["audio_url"] === "string") {
+    const audioLink = safeExternalUrl(meta["audio_url"]);
+    if (audioLink && !isDirectMediaUrl(audioLink)) {
+      const prov = externalMediaProvider(audioLink);
+      if (prov) {
+        links.push({
+          key: "audio_url",
+          label: prov === "youtube" ? "YouTube" : prov === "spotify" ? "Spotify" : prov === "soundcloud" ? "SoundCloud" : prov === "apple-music" ? "Apple Music" : "Open link",
+          url: audioLink,
+          provider: prov,
+        });
+      }
+    }
+  }
+  return { embed, externalLinks: links };
+}
+
 export function recordToSong(item: ContentRecord): StorefrontSong {
   const meta = (item.metadata ?? {}) as Record<string, unknown>;
   const artist =
@@ -358,6 +419,7 @@ export function recordToSong(item: ContentRecord): StorefrontSong {
     typeof meta["musical_key"] === "string" && meta["musical_key"].trim()
       ? meta["musical_key"].trim()
       : null;
+  const { embed, externalLinks } = resolveAudioLinks(item);
 
   return {
     id: item.id,
@@ -370,6 +432,8 @@ export function recordToSong(item: ContentRecord): StorefrontSong {
     durationSec: asNullableNumber(meta["duration_sec"]),
     cover: resolveMedia(meta, "cover", item.thumbnail_url),
     audioUrl: resolveDirectAudioUrl(item, "audio"),
+    embed,
+    externalLinks,
     description: item.description?.trim() ?? "",
     downloadPriceUsd: asNullableNumber(meta["download_price_usd"]),
     featured: Boolean(meta["featured"]),
@@ -378,7 +442,10 @@ export function recordToSong(item: ContentRecord): StorefrontSong {
   };
 }
 
-export function recordToBeat(item: ContentRecord): StorefrontBeat {
+export function recordToBeat(
+  item: ContentRecord,
+  templateDefaults?: [BeatLicenseTier, BeatLicenseTier, BeatLicenseTier, BeatLicenseTier],
+): StorefrontBeat {
   const meta = (item.metadata ?? {}) as Record<string, unknown>;
   const durationSec = Math.max(0, Math.round(asNumber(meta["duration_sec"], 0)));
   const auto = computeAutoBeatPreviews(durationSec > 0 ? durationSec : 120);
@@ -394,10 +461,11 @@ export function recordToBeat(item: ContentRecord): StorefrontBeat {
   const p1Clip = resolveDirectAudioUrl(item, "preview_1_clip");
   const p2Clip = resolveDirectAudioUrl(item, "preview_2_clip");
 
-  const basicPrice = Math.max(1, asNumber(meta["basic_price_usd"], DEFAULT_LICENSE_TIERS[0].priceUsd));
-  const premiumPrice = Math.max(1, asNumber(meta["premium_price_usd"], DEFAULT_LICENSE_TIERS[1].priceUsd));
-  const unlimitedPrice = Math.max(1, asNumber(meta["unlimited_price_usd"], DEFAULT_LICENSE_TIERS[2].priceUsd));
-  const exclusivePrice = Math.max(1, asNumber(meta["exclusive_price_usd"], DEFAULT_LICENSE_TIERS[3].priceUsd));
+  const baseTiers = templateDefaults ?? DEFAULT_LICENSE_TIERS;
+  const basicPrice = Math.max(1, asNumber(meta["basic_price_usd"], baseTiers[0].priceUsd));
+  const premiumPrice = Math.max(1, asNumber(meta["premium_price_usd"], baseTiers[1].priceUsd));
+  const unlimitedPrice = Math.max(1, asNumber(meta["unlimited_price_usd"], baseTiers[2].priceUsd));
+  const exclusivePrice = Math.max(1, asNumber(meta["exclusive_price_usd"], baseTiers[3].priceUsd));
 
   const tags = Array.isArray(item.tags)
     ? item.tags.filter(Boolean)
@@ -444,6 +512,8 @@ export function recordToBeat(item: ContentRecord): StorefrontBeat {
       ? meta["beat_code"].trim()
       : fallbackCode;
 
+  const { embed, externalLinks } = resolveAudioLinks(item);
+
   return {
     id: item.id,
     beatCode,
@@ -463,6 +533,8 @@ export function recordToBeat(item: ContentRecord): StorefrontBeat {
     durationSec,
     cover: resolveMedia(meta, "cover", item.thumbnail_url),
     audioUrl: resolveDirectAudioUrl(item, "audio"),
+    embed,
+    externalLinks,
     description: item.description?.trim() ?? "",
     lyricsSheet:
       (typeof item.body === "string" && item.body.trim()) ||
@@ -482,10 +554,10 @@ export function recordToBeat(item: ContentRecord): StorefrontBeat {
       },
     ],
     licenses: [
-      buildTier(DEFAULT_LICENSE_TIERS[0], "basic", basicPrice),
-      buildTier(DEFAULT_LICENSE_TIERS[1], "premium", premiumPrice),
-      buildTier(DEFAULT_LICENSE_TIERS[2], "unlimited", unlimitedPrice),
-      buildTier(DEFAULT_LICENSE_TIERS[3], "exclusive", exclusivePrice),
+      buildTier(baseTiers[0], "basic", basicPrice),
+      buildTier(baseTiers[1], "premium", premiumPrice),
+      buildTier(baseTiers[2], "unlimited", unlimitedPrice),
+      buildTier(baseTiers[3], "exclusive", exclusivePrice),
     ],
     publishedAt: item.published_at,
     featured: Boolean(meta["featured"]),
