@@ -6,12 +6,15 @@ import { resolveMedia } from "@/lib/media";
 import type { ContentRecord } from "@/types";
 import {
   BEAT_LICENSE_TEMPLATES_SLUG,
+  DEFAULT_FREE_PROMO_BANNER,
   DEFAULT_HOT_BANNER_CONFIG,
+  DEFAULT_MEMBERSHIP_TIERS,
   HOT_BANNER_SLUG,
   LICENCE_VERIFY_INDEX_SLUG,
   MEMBERSHIP_TIERS_SLUG,
   STOREFRONT_PRICING_SLUG,
   isBeatRecord,
+  readFreePromoBanner,
   readHotBannerConfig,
   readLicenseTemplates,
   readMembershipTiers,
@@ -71,12 +74,13 @@ export function usePublishedMembershipTiers() {
           ascending: false,
         });
       if (result.error) {
-        return [];
+        return DEFAULT_MEMBERSHIP_TIERS;
       }
       const record =
         result.data.items.find(
           (item) => item.slug === MEMBERSHIP_TIERS_SLUG && item.deleted_at === null,
         ) ?? null;
+      if (!record) return DEFAULT_MEMBERSHIP_TIERS;
       return readMembershipTiers(record).filter((tier) => tier.enabled);
     },
     staleTime: 30_000,
@@ -85,7 +89,7 @@ export function usePublishedMembershipTiers() {
   });
 
   return {
-    tiers: query.data ?? [],
+    tiers: query.data ?? DEFAULT_MEMBERSHIP_TIERS,
     pending: query.isPending,
     error: query.error,
   };
@@ -116,6 +120,38 @@ export function usePublishedStorefrontPricing() {
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,
   });
+}
+
+export function usePublishedFreePromoBanner() {
+  const query = useQuery({
+    queryKey: ["public-site-config", STOREFRONT_PRICING_SLUG, "free-promo-banner"],
+    queryFn: async () => {
+      const result = await services()
+        .repository<ContentRecord>("site_configuration")
+        .list({
+          status: "published",
+          perPage: 25,
+          orderBy: "updated_at",
+          ascending: false,
+        });
+      if (result.error) {
+        return DEFAULT_FREE_PROMO_BANNER;
+      }
+      const record =
+        result.data.items.find(
+          (item) => item.slug === STOREFRONT_PRICING_SLUG && item.deleted_at === null,
+        ) ?? null;
+      return readFreePromoBanner(record);
+    },
+    staleTime: 30_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+
+  return {
+    banner: query.data ?? DEFAULT_FREE_PROMO_BANNER,
+    pending: query.isPending,
+  };
 }
 
 export function usePublishedHotBanner() {

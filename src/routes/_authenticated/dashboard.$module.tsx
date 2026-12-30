@@ -20,6 +20,8 @@ import { AIManagement } from "@/components/dashboard/ai-management";
 import { getContentSchema } from "@/config/content-schemas";
 import { useAuth } from "@/contexts/auth-context";
 import { ManageCenter } from "@/components/dashboard/manage-center";
+import { IntegrationsManager } from "@/components/dashboard/integrations-manager";
+import { SecurityManager } from "@/components/dashboard/security-manager";
 
 export const Route = createFileRoute("/_authenticated/dashboard/$module")({
   beforeLoad: ({ params }) => {
@@ -95,8 +97,20 @@ function ModulePage() {
     return <AICenter />;
   }
 
+  if (module.slug === "integrations") {
+    return <IntegrationsManager />;
+  }
+
+  if (module.slug === "security") {
+    return <SecurityManager />;
+  }
+
   if (module.resource === "messages") {
     return <MessagesManager />;
+  }
+
+  if (module.slug === "orders") {
+    return <OrdersManager />;
   }
 
   if (module.resource === "contacts") {
@@ -109,10 +123,6 @@ function ModulePage() {
 
   if (module.resource === "activity_logs") {
     return <ActivityLogsManager />;
-  }
-
-  if (module.slug === "orders") {
-    return <OrdersManager />;
   }
 
   if (module.slug === "hot-banner") {

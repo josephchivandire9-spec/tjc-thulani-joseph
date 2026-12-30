@@ -496,7 +496,7 @@ export function isDirectMediaUrl(
   const url = new URL(safe);
 
   if (
-    externalMediaProvider(url) !==
+    externalMediaProvider(safe) !==
     "direct"
   ) {
     return false;

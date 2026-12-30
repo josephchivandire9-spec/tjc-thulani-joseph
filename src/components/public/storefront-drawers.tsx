@@ -1,5 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  AlertTriangle,
+  ArrowLeft,
   Check,
   Clock,
   CreditCard,
@@ -8,6 +10,7 @@ import {
   Lock,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -28,6 +31,7 @@ import { usePublicVerificationIndex } from "@/hooks/use-storefront-data";
 import { CURRENT_AGREEMENT_VERSION } from "@/config/licence-agreement";
 import { useCurrency } from "@/contexts/currency-context";
 import { useStorefront, type PendingLicensePreview } from "@/contexts/storefront-context";
+import { clearFormDraft, loadFormDraft, saveFormDraft } from "@/lib/form-drafts";
 import type { LicenseTierId } from "@/types/storefront";
 
 const PAYMENT_METHODS = [
@@ -36,6 +40,61 @@ const PAYMENT_METHODS = [
   { id: "apple-pay", label: "Apple Pay / Google Pay" },
   { id: "mobile-money", label: "Mobile Money (EcoCash / M-Pesa)" },
 ] as const;
+
+interface UnsavedExitBannerProps {
+  onSaveDraft: () => void;
+  onDiscard: () => void;
+  onKeepEditing: () => void;
+}
+
+function UnsavedExitBanner({ onSaveDraft, onDiscard, onKeepEditing }: UnsavedExitBannerProps) {
+  return (
+    <div
+      role="alert"
+      className="border-t border-amber-500/40 bg-amber-500/10 px-5 py-4 sm:px-6"
+    >
+      <div className="flex items-start gap-2.5 text-amber-200">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-foreground">
+            Leave without finishing?
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-amber-200/90">
+            Your details have not been submitted yet. Save a draft in this browser so you can pick up right where you left off.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button
+              type="button"
+              size="sm"
+              className="btn-gold h-9 font-semibold text-gold-foreground"
+              onClick={onSaveDraft}
+            >
+              Save Draft &amp; Exit
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-9 border-amber-500/40 text-foreground hover:bg-amber-500/15"
+              onClick={onDiscard}
+            >
+              Discard &amp; Exit
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-9 text-muted-foreground hover:text-foreground"
+              onClick={onKeepEditing}
+            >
+              Keep Editing
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* ============================================================
    1. BEAT LICENSE PICKER MODAL (4 Tiers: Basic / Premium / Unlimited / Exclusive)
@@ -72,27 +131,38 @@ function BeatLicenseModal() {
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto border-border bg-card p-0">
-        <div className="border-b border-border p-6">
+      <DialogContent className="flex max-h-[90dvh] max-w-4xl flex-col gap-0 overflow-hidden border-border bg-card p-0">
+        <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6">
+          <button
+            type="button"
+            onClick={() => {
+              setAcceptedAgreement(false);
+              openBeatLicenseModal(null);
+            }}
+            className="mb-3 inline-flex h-8 items-center gap-1.5 rounded-md px-2 -ml-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Back to beats
+          </button>
           <DialogHeader>
             <div className="flex items-start gap-4">
               {licenseModalBeat.cover ? (
                 <SafeImage
                   src={licenseModalBeat.cover}
                   alt={licenseModalBeat.title}
-                  className="size-16 shrink-0 rounded-lg object-cover"
+                  className="size-14 shrink-0 rounded-lg object-cover sm:size-16"
                 />
               ) : (
-                <div className="grid size-16 shrink-0 place-items-center rounded-lg bg-secondary font-display font-bold text-gold">
+                <div className="grid size-14 shrink-0 place-items-center rounded-lg bg-secondary font-display font-bold text-gold sm:size-16">
                   TJC
                 </div>
               )}
               <div className="min-w-0 text-left">
                 <p className="numeric font-mono text-xs text-gold/90">{licenseModalBeat.beatCode}</p>
-                <DialogTitle className="mt-0.5 font-display text-2xl font-bold">
+                <DialogTitle className="mt-0.5 font-display text-xl font-bold sm:text-2xl">
                   {licenseModalBeat.title}
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-sm text-muted-foreground">
+                <DialogDescription className="mt-1 text-xs text-muted-foreground sm:text-sm">
                   Prod. by {licenseModalBeat.producer} · {licenseModalBeat.genre} · {licenseModalBeat.mood} · {licenseModalBeat.bpm} BPM · Key {licenseModalBeat.musicalKey}
                 </DialogDescription>
               </div>
@@ -100,7 +170,7 @@ function BeatLicenseModal() {
           </DialogHeader>
         </div>
 
-        <div className="space-y-6 p-6">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-5 sm:p-6">
           {pendingOrder && (
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
               You already have a pending license request for this beat. Adding another tier updates your checkout bag preview.
@@ -217,27 +287,28 @@ function BeatLicenseModal() {
             </label>
           </div>
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setAcceptedAgreement(false);
-                openBeatLicenseModal(null);
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              disabled={!acceptedAgreement}
-              className="btn-gold font-semibold text-gold-foreground disabled:opacity-50"
-              onClick={() => {
-                addBeatToCart(licenseModalBeat, selectedTier);
-                setAcceptedAgreement(false);
-              }}
-            >
-              Add {selectedTier.name} Licence — {formatPrice(selectedTier.priceUsd)}
-            </Button>
-          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2.5 border-t border-border bg-background/80 px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setAcceptedAgreement(false);
+              openBeatLicenseModal(null);
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            disabled={!acceptedAgreement}
+            className="btn-gold font-semibold text-gold-foreground disabled:opacity-50"
+            onClick={() => {
+              addBeatToCart(licenseModalBeat, selectedTier);
+              setAcceptedAgreement(false);
+            }}
+          >
+            Add {selectedTier.name} Licence — {formatPrice(selectedTier.priceUsd)}
+          </Button>
         </div>
       </DialogContent>
 
@@ -261,10 +332,16 @@ function CartDrawer() {
   } = useStorefront();
   const { formatPrice, formatUsd, currencyCode } = useCurrency();
 
+  const DRAFT_KEY = "checkout:bag";
+  const defaultPayment = PAYMENT_METHODS[0].label;
+
   const [step, setStep] = useState<"bag" | "checkout" | "done">("bag");
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0].label);
+  const [paymentMethod, setPaymentMethod] = useState<string>(defaultPayment);
+  const [baseline, setBaseline] = useState({ name: "", email: "", paymentMethod: defaultPayment as string });
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [exitWarningTarget, setExitWarningTarget] = useState<"bag" | "close" | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [orderSummary, setOrderSummary] = useState<{
     orderId: string;
@@ -273,14 +350,89 @@ function CartDrawer() {
 
   const subtotalUsd = cart.reduce((sum, item) => sum + item.priceUsd, 0);
 
-  function resetAndClose(open: boolean) {
-    setCartOpen(open);
-    if (!open) {
-      window.setTimeout(() => {
-        setStep("bag");
-        setFormError(null);
-      }, 200);
+  useEffect(() => {
+    if (!cartOpen) return;
+    const saved = loadFormDraft(DRAFT_KEY);
+    if (saved) {
+      const nextMethod = saved.paymentMethod || defaultPayment;
+      setBuyerName(saved.name);
+      setBuyerEmail(saved.email);
+      setPaymentMethod(nextMethod);
+      setBaseline({ name: saved.name, email: saved.email, paymentMethod: nextMethod });
+      setDraftRestored(true);
+    } else {
+      setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+      setDraftRestored(false);
     }
+    setExitWarningTarget(null);
+  }, [cartOpen, defaultPayment]);
+
+  const isDirty =
+    step === "checkout" &&
+    (buyerName !== baseline.name ||
+      buyerEmail !== baseline.email ||
+      paymentMethod !== baseline.paymentMethod) &&
+    Boolean(buyerName.trim() || buyerEmail.trim() || paymentMethod !== defaultPayment);
+
+  function forceClose() {
+    setExitWarningTarget(null);
+    setCartOpen(false);
+    window.setTimeout(() => {
+      setStep("bag");
+      setFormError(null);
+    }, 200);
+  }
+
+  function requestExit(target: "bag" | "close") {
+    if (step === "checkout" && isDirty) {
+      setExitWarningTarget(target);
+      return;
+    }
+    if (target === "bag") {
+      setExitWarningTarget(null);
+      setFormError(null);
+      setStep("bag");
+      return;
+    }
+    forceClose();
+  }
+
+  function handleSaveDraftAndExit() {
+    saveFormDraft(DRAFT_KEY, { name: buyerName, email: buyerEmail, paymentMethod });
+    setBaseline({ name: buyerName, email: buyerEmail, paymentMethod });
+    setDraftRestored(true);
+    const target = exitWarningTarget ?? "close";
+    setExitWarningTarget(null);
+    toast.success("Checkout draft saved on this device.");
+    if (target === "bag") {
+      setStep("bag");
+    } else {
+      forceClose();
+    }
+  }
+
+  function handleDiscardAndExit() {
+    clearFormDraft(DRAFT_KEY);
+    setBuyerName("");
+    setBuyerEmail("");
+    setPaymentMethod(defaultPayment);
+    setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+    setDraftRestored(false);
+    const target = exitWarningTarget ?? "close";
+    setExitWarningTarget(null);
+    if (target === "bag") {
+      setStep("bag");
+    } else {
+      forceClose();
+    }
+  }
+
+  function resetAndClose(open: boolean) {
+    if (open) {
+      setCartOpen(true);
+      return;
+    }
+    requestExit("close");
   }
 
   function handleSubmitOrder(e: React.FormEvent) {
@@ -301,15 +453,45 @@ function CartDrawer() {
       currencyCode,
       displayTotal: formatPrice(subtotalUsd),
     });
+    clearFormDraft(DRAFT_KEY);
+    setBuyerName("");
+    setBuyerEmail("");
+    setPaymentMethod(defaultPayment);
+    setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+    setDraftRestored(false);
+    setExitWarningTarget(null);
     setOrderSummary({ orderId: result.order.orderId, previews: result.licensePreviews });
     setStep("done");
   }
 
   return (
     <Sheet open={cartOpen} onOpenChange={resetAndClose}>
-      <SheetContent side="right" className="flex w-full flex-col border-border bg-card p-0 sm:max-w-md">
-        <div className="border-b border-border p-6">
-          <SheetHeader>
+      <SheetContent
+        side="right"
+        className="flex h-dvh w-full flex-col gap-0 border-border bg-card p-0 sm:max-w-md"
+        onEscapeKeyDown={(e) => {
+          if (step === "checkout" && isDirty) {
+            e.preventDefault();
+            setExitWarningTarget("close");
+          }
+        }}
+        onPointerDownOutside={(e) => {
+          if (step === "checkout" && isDirty) {
+            e.preventDefault();
+            setExitWarningTarget("close");
+          }
+        }}
+      >
+        <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6">
+          <button
+            type="button"
+            onClick={() => requestExit(step === "checkout" ? "bag" : "close")}
+            className="mb-2.5 -ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            {step === "checkout" ? "Back to bag" : "Back"}
+          </button>
+          <SheetHeader className="text-left">
             <SheetTitle className="font-display text-xl font-bold">
               {step === "bag" ? "Your Bag" : step === "checkout" ? "Checkout Preview" : "Payment Pending"}
             </SheetTitle>
@@ -321,7 +503,7 @@ function CartDrawer() {
           </SheetHeader>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
           {step === "bag" && (
             <>
               {cart.length === 0 ? (
@@ -372,6 +554,26 @@ function CartDrawer() {
 
           {step === "checkout" && (
             <form id="tjc-checkout-form" onSubmit={handleSubmitOrder} className="space-y-5">
+              {draftRestored && (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-gold/30 bg-accent/25 px-3.5 py-2.5 text-xs">
+                  <span className="text-foreground/90">Saved draft restored</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearFormDraft(DRAFT_KEY);
+                      setBuyerName("");
+                      setBuyerEmail("");
+                      setPaymentMethod(defaultPayment);
+                      setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+                      setDraftRestored(false);
+                    }}
+                    className="font-semibold text-gold hover:text-gold-soft"
+                  >
+                    Clear draft
+                  </button>
+                </div>
+              )}
+
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4">
                 <p className="text-xs leading-relaxed text-amber-200">
                   Live payments are not connected yet. Submitting creates a <strong>Payment Pending</strong> order reference in My Library without charging any card or unlocking unpaid downloads.
@@ -486,8 +688,16 @@ function CartDrawer() {
           )}
         </div>
 
+        {exitWarningTarget && (
+          <UnsavedExitBanner
+            onSaveDraft={handleSaveDraftAndExit}
+            onDiscard={handleDiscardAndExit}
+            onKeepEditing={() => setExitWarningTarget(null)}
+          />
+        )}
+
         {step !== "done" && cart.length > 0 && (
-          <div className="border-t border-border bg-background/60 p-6">
+          <div className="shrink-0 border-t border-border bg-background/80 p-5 sm:p-6">
             <div className="mb-3 flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">Display currency</span>
               <CurrencySwitcher compact />
@@ -512,7 +722,7 @@ function CartDrawer() {
               </Button>
             ) : (
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => setStep("bag")}>
+                <Button type="button" variant="outline" onClick={() => requestExit("bag")}>
                   Back
                 </Button>
                 <Button
@@ -591,9 +801,17 @@ function LibraryDrawer() {
 
   return (
     <Sheet open={libraryOpen} onOpenChange={setLibraryOpen}>
-      <SheetContent side="right" className="flex w-full flex-col border-border bg-card p-0 sm:max-w-md">
-        <div className="border-b border-border p-6">
-          <SheetHeader>
+      <SheetContent side="right" className="flex h-dvh w-full flex-col gap-0 border-border bg-card p-0 sm:max-w-md">
+        <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setLibraryOpen(false)}
+            className="mb-2.5 -ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Back
+          </button>
+          <SheetHeader className="text-left">
             <SheetTitle className="font-display text-xl font-bold">My TJC Library</SheetTitle>
             <SheetDescription className="text-xs text-muted-foreground">
               Saved pending orders, draft license terms, and membership requests awaiting payment gateway confirmation.
@@ -601,7 +819,7 @@ function LibraryDrawer() {
           </SheetHeader>
         </div>
 
-        <div className="flex-1 space-y-7 overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 space-y-7 overflow-y-auto overscroll-contain p-5 sm:p-6">
           {/* Membership Requests */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold">
@@ -725,16 +943,87 @@ function LibraryDrawer() {
 function MembershipModal() {
   const { membershipModal, openMembershipModal, submitMembershipRequest, setLibraryOpen } = useStorefront();
   const { formatPrice, formatUsd, currencyCode } = useCurrency();
+  const defaultPayment = PAYMENT_METHODS[0].label;
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<string>(PAYMENT_METHODS[0].label);
+  const [paymentMethod, setPaymentMethod] = useState<string>(defaultPayment);
+  const [baseline, setBaseline] = useState({ name: "", email: "", paymentMethod: defaultPayment as string });
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [showExitWarning, setShowExitWarning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const tierId = membershipModal?.tier.id ?? null;
+  const draftKey = tierId ? `membership:${tierId}` : null;
+
+  useEffect(() => {
+    if (!draftKey) {
+      setShowExitWarning(false);
+      setError(null);
+      return;
+    }
+    const saved = loadFormDraft(draftKey);
+    if (saved) {
+      const nextMethod = saved.paymentMethod || defaultPayment;
+      setName(saved.name);
+      setEmail(saved.email);
+      setPaymentMethod(nextMethod);
+      setBaseline({ name: saved.name, email: saved.email, paymentMethod: nextMethod });
+      setDraftRestored(true);
+    } else {
+      setName("");
+      setEmail("");
+      setPaymentMethod(defaultPayment);
+      setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+      setDraftRestored(false);
+    }
+    setShowExitWarning(false);
+    setError(null);
+  }, [draftKey, defaultPayment]);
 
   if (!membershipModal) return null;
 
   const { tier, billing } = membershipModal;
   const priceUsd = billing === "annual" ? tier.annualUsd : tier.monthlyUsd;
   const displayTotal = formatPrice(priceUsd);
+
+  const isDirty =
+    (name !== baseline.name ||
+      email !== baseline.email ||
+      paymentMethod !== baseline.paymentMethod) &&
+    Boolean(name.trim() || email.trim() || paymentMethod !== defaultPayment);
+
+  function closeImmediately() {
+    setShowExitWarning(false);
+    setError(null);
+    openMembershipModal(null);
+  }
+
+  function requestClose() {
+    if (isDirty) {
+      setShowExitWarning(true);
+      return;
+    }
+    closeImmediately();
+  }
+
+  function handleSaveDraftAndExit() {
+    if (draftKey) {
+      saveFormDraft(draftKey, { name, email, paymentMethod });
+      toast.success(`Saved draft for TJC ${tier.name} on this device.`);
+    }
+    closeImmediately();
+  }
+
+  function handleDiscardAndExit() {
+    if (draftKey) clearFormDraft(draftKey);
+    setName("");
+    setEmail("");
+    setPaymentMethod(defaultPayment);
+    setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+    setDraftRestored(false);
+    closeImmediately();
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -747,6 +1036,9 @@ function MembershipModal() {
       return;
     }
     setError(null);
+    if (draftKey) clearFormDraft(draftKey);
+    setShowExitWarning(false);
+    setDraftRestored(false);
     submitMembershipRequest({
       tier,
       billing,
@@ -760,22 +1052,78 @@ function MembershipModal() {
   }
 
   return (
-    <Dialog open={Boolean(membershipModal)} onOpenChange={(open) => !open && openMembershipModal(null)}>
-      <DialogContent className="max-w-lg border-border bg-card">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl font-bold">
-            Request TJC {tier.name}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-foreground">
-            {tier.tagline || "Supporter tier"} ({billing === "annual" ? "Billed annually" : "Billed monthly"})
-          </DialogDescription>
-        </DialogHeader>
+    <Dialog
+      open={Boolean(membershipModal)}
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
+    >
+      <DialogContent
+        className="flex max-h-[90dvh] max-w-lg flex-col gap-0 overflow-hidden border-border bg-card p-0"
+        onEscapeKeyDown={(e) => {
+          if (isDirty) {
+            e.preventDefault();
+            setShowExitWarning(true);
+          }
+        }}
+        onPointerDownOutside={(e) => {
+          if (isDirty) {
+            e.preventDefault();
+            setShowExitWarning(true);
+          }
+        }}
+      >
+        {/* Sticky header with visible Back button */}
+        <div className="shrink-0 border-b border-border px-5 py-4 pr-12 sm:px-6">
+          <button
+            type="button"
+            onClick={requestClose}
+            className="mb-2.5 -ml-2 inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden />
+            Back to plans
+          </button>
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-xl font-bold sm:text-2xl">
+              Request TJC {tier.name}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-muted-foreground sm:text-sm">
+              {tier.tagline || "Supporter tier"} ({billing === "annual" ? "Billed annually" : "Billed monthly"})
+            </DialogDescription>
+          </DialogHeader>
+        </div>
 
-        <form onSubmit={submit} className="mt-2 space-y-4">
+        {/* Scrollable form body */}
+        <form
+          id="tjc-membership-form"
+          onSubmit={submit}
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5 sm:p-6"
+        >
+          {draftRestored && (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-gold/30 bg-accent/25 px-3.5 py-2.5 text-xs">
+              <span className="text-foreground/90">Saved draft restored</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (draftKey) clearFormDraft(draftKey);
+                  setName("");
+                  setEmail("");
+                  setPaymentMethod(defaultPayment);
+                  setBaseline({ name: "", email: "", paymentMethod: defaultPayment });
+                  setDraftRestored(false);
+                }}
+                className="font-semibold text-gold hover:text-gold-soft"
+              >
+                Clear draft
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Display currency</span>
             <CurrencySwitcher compact />
           </div>
+
           <div className="flex items-baseline justify-between rounded-lg border border-gold/30 bg-accent/40 p-4">
             <span className="text-sm font-medium text-foreground">Quoted fee</span>
             <div className="text-right">
@@ -844,16 +1192,30 @@ function MembershipModal() {
             <Lock className="mt-0.5 size-3.5 shrink-0 text-amber-400" aria-hidden />
             Live billing is not connected yet. This saves your request as Payment Pending without charging you.
           </p>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="outline" onClick={() => openMembershipModal(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" className="btn-gold font-semibold text-gold-foreground">
-              Save Pending Request
-            </Button>
-          </div>
         </form>
+
+        {/* Inline unsaved-changes confirmation */}
+        {showExitWarning && (
+          <UnsavedExitBanner
+            onSaveDraft={handleSaveDraftAndExit}
+            onDiscard={handleDiscardAndExit}
+            onKeepEditing={() => setShowExitWarning(false)}
+          />
+        )}
+
+        {/* Sticky action footer */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-background/80 px-5 py-3.5 sm:justify-end sm:px-6">
+          <Button type="button" variant="outline" onClick={requestClose}>
+            Back
+          </Button>
+          <Button
+            type="submit"
+            form="tjc-membership-form"
+            className="btn-gold flex-1 font-semibold text-gold-foreground sm:flex-initial"
+          >
+            Save Pending Request
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

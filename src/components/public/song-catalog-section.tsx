@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SafeImage } from "@/components/public/home/safe-image";
 import { AdminEmptyState } from "@/components/public/admin-empty-state";
 import { InfoHint } from "@/components/public/info-hint";
+import { FreePromoBanner, PlanStatusStrip } from "@/components/public/plan-status-strip";
 import { usePlayer, type Track } from "@/components/public/player/player";
 import { useCurrency } from "@/contexts/currency-context";
 import { useStorefront } from "@/contexts/storefront-context";
@@ -41,22 +42,39 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
 
   const displayed = previewMode ? filtered.slice(0, 5) : filtered;
 
+  const defaultDownloadUsd = pricingConfig.songDownloadUsd;
+
   const trackQueue: Track[] = displayed
     .filter((s) => Boolean(s.audioUrl))
-    .map((s) => ({
-      id: s.id,
-      title: s.title,
-      artist: s.artist,
-      album: s.album,
-      src: s.audioUrl as string,
-      cover: s.cover,
-      kind: "song",
-      ...(s.durationSec ? { durationSec: s.durationSec } : {}),
-      ...(s.bpm ? { bpm: s.bpm } : {}),
-      ...(s.musicalKey ? { musicalKey: s.musicalKey } : {}),
-    }));
-
-  const defaultDownloadUsd = pricingConfig.songDownloadUsd;
+    .map((s) => {
+      const pendingOrder = hasPendingSongOrder(s.id);
+      const priceUsd = s.downloadPriceUsd ?? defaultDownloadUsd;
+      return {
+        id: s.id,
+        title: s.title,
+        artist: s.artist,
+        album: s.album,
+        src: s.audioUrl as string,
+        cover: s.cover,
+        kind: "song",
+        ...(s.durationSec ? { durationSec: s.durationSec } : {}),
+        ...(s.bpm ? { bpm: s.bpm } : {}),
+        ...(s.musicalKey ? { musicalKey: s.musicalKey } : {}),
+        onDownloadClick: () => {
+          if (pendingOrder) {
+            setLibraryOpen(true);
+            return;
+          }
+          addSongToCart({
+            id: s.id,
+            title: s.title,
+            artist: s.artist,
+            cover: s.cover,
+            priceUsd,
+          });
+        },
+      };
+    });
 
   return (
     <section
@@ -98,6 +116,9 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
             )}
           </div>
         </div>
+
+        <PlanStatusStrip />
+        <FreePromoBanner />
 
         {!previewMode && songs.length > 0 && (
           <div className="mt-6 flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -167,10 +188,11 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                       <button
                         type="button"
                         disabled={!hasAudio}
+                        title={!hasAudio ? "Audio file not attached yet" : undefined}
                         onClick={() => hasAudio && player.playQueue(trackQueue, song.id)}
                         aria-label={
                           !hasAudio
-                            ? `${song.title} unavailable`
+                            ? `${song.title} — audio not attached`
                             : isPlayingThis
                               ? `Pause ${song.title}`
                               : `Play ${song.title}`
@@ -192,9 +214,10 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                         <button
                           type="button"
                           disabled={!hasAudio}
+                          title={!hasAudio ? "Audio file not attached yet" : undefined}
                           onClick={() => hasAudio && player.playQueue(trackQueue, song.id)}
                           className="group relative size-12 shrink-0 overflow-hidden rounded-md bg-secondary"
-                          aria-label={hasAudio ? `Play ${song.title}` : song.title}
+                          aria-label={hasAudio ? `Play ${song.title}` : `${song.title} — audio not attached`}
                         >
                           {song.cover ? (
                             <SafeImage src={song.cover} alt={song.title} className="size-full object-cover" />
@@ -219,6 +242,7 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                             <button
                               type="button"
                               disabled={!hasAudio}
+                              title={!hasAudio ? "Audio file not attached yet" : undefined}
                               onClick={() => hasAudio && player.playQueue(trackQueue, song.id)}
                               className={`truncate text-left font-display text-sm font-semibold sm:text-base ${
                                 isCurrent ? "text-gold" : hasAudio ? "text-foreground hover:text-gold" : "text-foreground"
@@ -234,7 +258,12 @@ export function SongCatalogSection({ previewMode = false }: { previewMode?: bool
                               </span>
                             )}
                           </div>
-                          <p className="truncate text-xs text-muted-foreground">{song.artist}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {song.artist}
+                            {!hasAudio && (
+                              <span className="ml-2 text-muted-foreground/70">· No audio</span>
+                            )}
+                          </p>
                         </div>
                       </div>
 

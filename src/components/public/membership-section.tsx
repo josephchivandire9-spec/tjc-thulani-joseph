@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Check, Clock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AdminEmptyState } from "@/components/public/admin-empty-state";
 import { InfoHint } from "@/components/public/info-hint";
+import { FreePromoBanner, PlanStatusStrip } from "@/components/public/plan-status-strip";
 import { useCurrency } from "@/contexts/currency-context";
 import { useStorefront } from "@/contexts/storefront-context";
 import { usePublishedMembershipTiers } from "@/hooks/use-storefront-data";
@@ -63,6 +65,9 @@ export function MembershipSection({ standalone = false }: { standalone?: boolean
           )}
         </div>
 
+        <PlanStatusStrip showLink={false} />
+        <FreePromoBanner />
+
         <div className="mt-7">
           {pending ? (
             <div className="grid gap-6 lg:grid-cols-3">
@@ -99,6 +104,8 @@ export function MembershipSection({ standalone = false }: { standalone?: boolean
                       </h3>
                       {hasPending ? (
                         <span className="text-xs font-semibold text-amber-400">Pending</span>
+                      ) : isFree ? (
+                        <span className="text-xs font-semibold text-gold-soft">Current Plan</span>
                       ) : tier.highlighted ? (
                         <span className="text-xs font-semibold text-gold">Popular</span>
                       ) : null}
@@ -135,7 +142,7 @@ export function MembershipSection({ standalone = false }: { standalone?: boolean
                     <div className="mt-7">
                       {isFree ? (
                         <Button variant="outline" className="w-full" asChild>
-                          <a href="#music">Listen Free</a>
+                          <Link to="/music">Streaming Free</Link>
                         </Button>
                       ) : hasPending ? (
                         <Button

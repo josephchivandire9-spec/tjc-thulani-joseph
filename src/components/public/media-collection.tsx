@@ -304,9 +304,9 @@ export function MediaCollection({
 
             const uploadedMedia =
               media &&
-              !externalMediaProvider(
+              externalMediaProvider(
                 media,
-              )
+              ) === "direct"
                 ? media
                 : null;
 

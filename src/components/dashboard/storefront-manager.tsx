@@ -8,13 +8,18 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DEFAULT_CURRENCIES, DEFAULT_PRICING_CONFIG, formatConvertedPrice } from "@/config/currency";
+import { safeExternalUrl } from "@/lib/media";
 import { services } from "@/services";
 import type { ContentRecord } from "@/types";
 import {
+  DEFAULT_FREE_PROMO_BANNER,
+  DEFAULT_MEMBERSHIP_TIERS,
   MEMBERSHIP_TIERS_SLUG,
   STOREFRONT_PRICING_SLUG,
+  readFreePromoBanner,
   readMembershipTiers,
   readStorefrontPricing,
+  type FreePromoBannerConfig,
   type MembershipTier,
 } from "@/types/storefront";
 
@@ -47,6 +52,7 @@ export function StorefrontManager() {
     Object.fromEntries(DEFAULT_CURRENCIES.map((c) => [c.code, String(c.ratePerUsd)])),
   );
   const [tiers, setTiers] = useState<MembershipTier[]>([]);
+  const [promoBanner, setPromoBanner] = useState<FreePromoBannerConfig>(DEFAULT_FREE_PROMO_BANNER);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -58,6 +64,7 @@ export function StorefrontManager() {
           DEFAULT_CURRENCIES.map((c) => [c.code, String(pricing.rates[c.code] ?? c.ratePerUsd)]),
         ),
       );
+      setPromoBanner(readFreePromoBanner(configQuery.data.pricingRecord));
       setTiers(readMembershipTiers(configQuery.data.tiersRecord));
       setHydrated(true);
     }
@@ -85,6 +92,16 @@ export function StorefrontManager() {
         nextRates[curr.code] = n;
       }
 
+      const rawPromoUrl = promoBanner.ctaUrl.trim();
+      const safePromoUrl = rawPromoUrl.startsWith("/")
+        ? rawPromoUrl
+        : rawPromoUrl
+          ? safeExternalUrl(rawPromoUrl)
+          : "";
+      if (rawPromoUrl && !safePromoUrl) {
+        throw new Error("Promo banner link must be a valid https:// URL or a site path like /membership.");
+      }
+
       const existing = configQuery.data?.pricingRecord ?? null;
       const result = await repo.upsertBySlug(STOREFRONT_PRICING_SLUG, {
         title: "Storefront Pricing & Currency Rates",
@@ -97,6 +114,13 @@ export function StorefrontManager() {
           default_currency: "USD",
           rates: nextRates,
           payments_mode: "pending_gateway",
+          free_promo_banner: {
+            enabled: promoBanner.enabled,
+            title: promoBanner.title.trim(),
+            body: promoBanner.body.trim(),
+            ctaLabel: promoBanner.ctaLabel.trim(),
+            ctaUrl: safePromoUrl ?? "",
+          },
         },
         status: "published",
         published_at: existing?.published_at ?? new Date().toISOString(),
@@ -169,54 +193,15 @@ export function StorefrontManager() {
   };
 
   const loadStarterTiers = () => {
-    setTiers([
-      {
-        id: makeTierId("free"),
-        name: "Free",
-        tagline: "Stream all released music in the browser",
-        monthlyUsd: 0,
-        annualUsd: 0,
-        perks: [
-          "Stream all released songs free in the browser",
-          "Flat per-track fee when downloading singles",
-          "Audition dual 30-second beat previews",
-        ],
-        highlighted: false,
-        enabled: true,
-        position: 0,
-      },
-      {
-        id: makeTierId("plus"),
-        name: "Plus",
-        tagline: "Early releases & selected downloads",
-        monthlyUsd: 9,
-        annualUsd: 90,
-        perks: [
-          "Early access to new singles and demos",
-          "Limited monthly song downloads included",
-          "Member discounts on beat store licenses",
-        ],
-        highlighted: true,
-        enabled: true,
-        position: 1,
-      },
-      {
-        id: makeTierId("full-access"),
-        name: "Full Access",
-        tagline: "All songs, beats, and videos included",
-        monthlyUsd: 29,
-        annualUsd: 290,
-        perks: [
-          "Download all released songs included",
-          "Full access to published beats and license perks",
-          "Download exclusive videos and studio sessions",
-        ],
-        highlighted: false,
-        enabled: true,
-        position: 2,
-      },
-    ]);
-    toast.info("Loaded editable starter tiers. Review prices and perks, then click Save tiers to publish.");
+    setTiers(
+      DEFAULT_MEMBERSHIP_TIERS.map((tier, index) => ({
+        ...tier,
+        id: makeTierId(tier.id),
+        perks: [...tier.perks],
+        position: index,
+      })),
+    );
+    toast.info("Loaded Free, Supporter, and All-Access VIP starter tiers. Click Save tiers to publish.");
   };
 
   const updateTier = (id: string, patch: Partial<MembershipTier>) => {
@@ -311,18 +296,82 @@ export function StorefrontManager() {
         </CardContent>
       </Card>
 
+      {/* Optional Free-Tier Promo / Sponsor Banner */}
+      <Card className="surface-panel border-border">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="text-lg">Free-Tier Promo / Sponsor Banner (Optional)</CardTitle>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Hidden by default. When enabled with a headline, displays cleanly inside the Music and Membership views for Free listeners.
+            </p>
+          </div>
+          <Button
+            className="rounded-full"
+            variant="outline"
+            disabled={savePricing.isPending}
+            onClick={() => savePricing.mutate()}
+          >
+            <Save className="size-4" aria-hidden />
+            {savePricing.isPending ? "Saving…" : "Save banner"}
+          </Button>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={promoBanner.enabled}
+              onCheckedChange={(c) => setPromoBanner((prev) => ({ ...prev, enabled: c === true }))}
+            />
+            Show promo / sponsor banner on Music and Membership pages
+          </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Headline</p>
+              <Input
+                value={promoBanner.title}
+                onChange={(e) => setPromoBanner((prev) => ({ ...prev, title: e.target.value }))}
+                placeholder="e.g. Support the new EP or sponsor spotlight"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Supporting line</p>
+              <Input
+                value={promoBanner.body}
+                onChange={(e) => setPromoBanner((prev) => ({ ...prev, body: e.target.value }))}
+                placeholder="Optional short message"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Button label</p>
+              <Input
+                value={promoBanner.ctaLabel}
+                onChange={(e) => setPromoBanner((prev) => ({ ...prev, ctaLabel: e.target.value }))}
+                placeholder="e.g. Explore plans"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-xs text-muted-foreground">Button URL (https:// or /path)</p>
+              <Input
+                value={promoBanner.ctaUrl}
+                onChange={(e) => setPromoBanner((prev) => ({ ...prev, ctaUrl: e.target.value }))}
+                placeholder="/membership or https://..."
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Membership Tiers Manager */}
       <Card className="surface-panel border-border">
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-lg">Membership Tiers</CardTitle>
             <p className="mt-1 text-xs text-muted-foreground">
-              Create, edit, reorder, enable, or remove plans. Set $0 for a Free tier. Nothing is published until you click Save tiers.
+              Until you save custom tiers, the site automatically serves Free, Supporter, and All-Access VIP. Edit, reorder, or disable plans here.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={loadStarterTiers}>
-              Load Starter Tiers (Free / Plus / Full Access)
+              Load Starter Tiers (Free / Supporter / All-Access VIP)
             </Button>
             <Button variant="outline" size="sm" onClick={addTier}>
               <Plus className="size-4" aria-hidden />
@@ -342,13 +391,13 @@ export function StorefrontManager() {
         <CardContent className="space-y-4">
           {tiers.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-10 text-center">
-              <p className="font-display text-base font-semibold">No membership tiers created yet</p>
+              <p className="font-display text-base font-semibold">Using default Free / Supporter / All-Access VIP tiers</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                Load editable starter tiers (Free, Plus, Full Access) or create a custom tier, then click Save tiers to publish.
+                Load the default tiers to customize prices and perks, or create a custom tier, then click Save tiers to publish your override.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 <Button variant="outline" onClick={loadStarterTiers}>
-                  Load Starter Tiers (Free / Plus / Full Access)
+                  Load Starter Tiers (Free / Supporter / All-Access VIP)
                 </Button>
                 <Button variant="outline" onClick={addTier}>
                   <Plus className="size-4" aria-hidden />
